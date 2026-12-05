@@ -11,7 +11,7 @@ import {
   InvDetailModal,
 } from './app-detail.jsx';
 import { VersionChip, VariantBadge, VariantBracket, VehicleTag, EditionTag, SetTag, SubGroupTag } from './fig-identity.jsx';
-import { formatYear, sectionOf } from './fig-identity.js';
+import { formatYear, sectionOf, yearSlices } from './fig-identity.js';
 import { BrandHome, VehiclesNavLink } from './line-ui.jsx';
 import { LINE } from '../../shared/line-profile.js';
 import { normalizeSearch } from './search-util.js';
@@ -54,7 +54,7 @@ function McRow({ ent, isOpen, onToggle, onOpen }) {
       <button className={"inv-row" + (isOpen ? " is-open" : "")} onClick={() => onToggle(fig.id)}>
         <span className="inv-thumb"></span>
         <span className="inv-name">
-          <b>{fig.name}<VersionChip version={fig.version} /><EditionTag context={fig.releaseContext} conventionKind={fig.conventionKind} /><SetTag sets={fig.sets} /><SubGroupTag subGroup={fig.subGroup} /><VariantBracket variants={fig._cf.variants} owned={starredLetters} /><VehicleTag vehicle={fig.vehicle} inline /></b>
+          <b>{fig.name}<VersionChip version={fig.version} /><EditionTag context={fig.releaseContext} conventionKind={fig.conventionKind} /><SetTag sets={fig.sets} /><SubGroupTag subGroup={fig.subGroup} /><VariantBracket variants={fig._vars} owned={starredLetters} /><VehicleTag vehicle={fig.vehicle} inline /></b>
           <i>{fig.specialty}</i>
         </span>
         <FactionTag faction={fig.faction} mini />
@@ -136,7 +136,8 @@ function MasterCollectionView({ onNavigate, onAddInstance }) {
   // starred copies plus per-variant target/progress context (target
   // defaults to 1 everywhere — see migrations/009_master_collection.sql).
   // 'all': a starred convention copy still counts toward its figure's target.
-  const entries = INV_CAT.map((cf) => fvm(cf, 'all'))
+  // Letters spanning years (yearSlices) split into one entry per year, like the Figures page.
+  const entries = INV_CAT.flatMap((cf) => { const sl = yearSlices(cf); return sl ? sl.map((s) => fvm(cf, 'all', s)) : [fvm(cf, 'all')]; })
     .filter(matchQ)
     .map((fig) => {
       const allCopies = fig._sum ? fig._sum.copies : [];
@@ -146,7 +147,7 @@ function MasterCollectionView({ onNavigate, onAddInstance }) {
       // "any owned copy" bracket, since this page is specifically about what's
       // been kept as a permanent copy, not just what's in the collection at all.
       const starredLetters = new Set(starred.map((c) => c.variant).filter(Boolean));
-      const targets = (fig._cf.variants || []).map((v) => {
+      const targets = (fig._vars || []).map((v) => {
         const letter = v.letter || '';
         const count = allCopies.filter((c) => (c.variant || '') === letter && c.masterCollection).length;
         return { letter, count, target: v.masterTarget || 0 };
@@ -182,7 +183,8 @@ function MasterCollectionView({ onNavigate, onAddInstance }) {
   const expandAllYears = () => setOpenYears(new Set(yearGroups.map(([y]) => y)));
   const collapseAllYears = () => setOpenYears(new Set());
 
-  const renderRow = (e) => <McRow key={e.fig.id} ent={e} isOpen={openIds.has(e.fig.id)} onToggle={toggleFig} onOpen={openFig} />;
+  const mcKey = (e) => e.fig.id + (e.fig._slice ? ':' + e.fig._slice.year : '');
+  const renderRow = (e) => <McRow key={mcKey(e)} ent={e} isOpen={openIds.has(mcKey(e))} onToggle={() => toggleFig(mcKey(e))} onOpen={openFig} />;
 
   return (
     <div className="invp">

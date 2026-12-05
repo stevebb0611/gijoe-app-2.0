@@ -9,7 +9,7 @@ import { physicalGrade, paintGrade, dmEmpty, DamageMap, GradeBadge } from './dam
 import { AccessoryList, orderedBlueprint } from './accessory-groups.jsx';
 import { AccSwatch } from './acc-colors.jsx';
 import { VersionChip, VariantBadge, EditionTag, SetTag, SubGroupTag } from './fig-identity.jsx';
-import { formatYear, sectionOf, CONVENTION_SECTION } from './fig-identity.js';
+import { formatYear, sectionOf, CONVENTION_SECTION, yearSlices } from './fig-identity.js';
 import { FileCardRow, FileCardTell, FileCardColorInput, FileCardGrade } from './filecards.jsx';
 import { LINE, factionByKey, facProps } from '../../shared/line-profile.js';
 
@@ -20,8 +20,19 @@ const INV_CAT_BY_ID = new Map(INV_CAT.map(f => [f.id, f]));
 // View-model: merge a catalog entry with its current ownership.
 // Exposes the fields the rich row/card/modal components read.
 // ---------------------------------------------------------------------------
-function fvm(cf, edition = 'retail') {
-  const sum = JoeData.figureSummary(cf.id, edition);
+//
+// `slice` ({ year, letters } from yearSlices()) narrows the view to one release
+// year's production variants — the row shows only those letters' copies, but
+// each copy keeps its figure-wide No. so numbering matches the detail modal.
+function fvm(cf, edition = 'retail', slice = null) {
+  const full = JoeData.figureSummary(cf.id, edition);
+  let sum = full;
+  if (full && slice) {
+    const copies = full.copies.filter(c => slice.letters.has(c.variant || ''));
+    sum = { ...full, copies, owned: copies.length, whole: copies.filter(c => c.whole).length,
+      bestPct: copies.length ? Math.max(...copies.map(c => c.pct)) : 0 };
+  }
+  const vars = slice ? (cf.variants || []).filter(v => slice.letters.has(v.letter)) : (cf.variants || []);
   const owned = sum ? sum.owned : 0;
   const bp = cf.blueprint || [];
   const agg = {};
@@ -29,10 +40,10 @@ function fvm(cf, edition = 'retail') {
   // acc = [name, required, owned-capped-at-required] (the best achievable copy)
   const acc = bp.map(([n, q]) => [n, q, Math.min(agg[n] || 0, q)]);
   return {
-    id: cf.id, name: cf.name, year: sectionOf(cf), faction: cf.faction, subGroup: cf.subGroup || null,
+    id: cf.id, name: cf.name, year: slice ? slice.year : sectionOf(cf), faction: cf.faction, subGroup: cf.subGroup || null,
     version: cf.ver ? 'v' + cf.ver : '',
     fullName: cf.fullName || null,
-    variants: (cf.variants || []).length,
+    variants: vars.length,
     coo: cf.coo || [],
     fileCards: cf.fileCards || [],
     sets: cf.sets || [],
@@ -42,7 +53,7 @@ function fvm(cf, edition = 'retail') {
     conventionKind: cf.conventionKind || null,
     masterNotes: cf.masterNotes || '',
     owned, acc, blueprint: bp,
-    _cf: cf, _sum: sum, _edition: edition,
+    _cf: cf, _sum: sum, _edition: edition, _slice: slice, _vars: vars,
   };
 }
 
@@ -345,16 +356,26 @@ function applySwaps(catalogId, edition = 'retail') {
 // whose sectionOf() lands there, counted on its retail copies. The Convention
 // section adds one slot per convention-capable retail figure (cf.convention,
 // limited to its variant), counted on that figure's convention copies.
+//
+// A figure whose letters span years (yearSlices) contributes only the letters —
+// and their copies — that belong to this year.
 function yearParts(yearNum) {
-  const roster = INV_CAT.filter(f => sectionOf(f) === yearNum).map(cf => ({ cf, edition: 'retail', slots: null }));
+  const roster = [];
+  INV_CAT.forEach(cf => {
+    const slices = yearSlices(cf);
+    if (!slices) { if (sectionOf(cf) === yearNum) roster.push({ cf, edition: 'retail', slots: null }); return; }
+    const sl = slices.find(s => s.year === yearNum);
+    if (sl) roster.push({ cf, edition: 'retail', slots: (cf.variants || []).filter(v => sl.letters.has(v.letter)), letters: sl.letters });
+  });
   if (yearNum === CONVENTION_SECTION) {
     INV_CAT.filter(cf => cf.convention).forEach(cf => roster.push({ cf, edition: 'convention',
       slots: cf.convention.variant ? [{ letter: cf.convention.variant }] : null }));
   }
   let figs = 0, owned = 0, completeNow = 0, ownedInstances = 0;
-  roster.forEach(({ cf, edition, slots: only }) => {
+  roster.forEach(({ cf, edition, slots: only, letters }) => {
     const s = JoeData.figureSummary(cf.id, edition);
-    ownedInstances += s ? s.owned : 0; // raw physical-copy count, duplicates included
+    const inSlice = (c) => !letters || letters.has(c.variant || '');
+    ownedInstances += s ? s.copies.filter(inSlice).length : 0; // raw physical-copy count, duplicates included
     const slots = only || ((cf.variants && cf.variants.length) ? cf.variants : [{ letter: '' }]);
     figs += slots.length;
     slots.forEach(({ letter }) => {
