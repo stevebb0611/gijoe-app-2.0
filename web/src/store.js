@@ -151,11 +151,18 @@ function editionSummaries(catalogId) {
 }
 // Unique/Complete are retail-only (convention copies aren't part of the 1982-1994
 // collection); instances stays the physical count of every copy on the shelf.
+// complete = figures with >=1 whole copy (the lineup); wholeCopies / retailCopies =
+// every whole copy, duplicates included (the shelf) — the Complete tile flips
+// between the two (OPEN_QUESTIONS.md F22).
 function totals() {
   const owned = new Set(state.instances.filter(i => !i.convention).map(i => i.catalogId));
-  let complete = 0;
-  owned.forEach(id => { const s = figureSummary(id); if (s && s.whole > 0) complete++; });
-  return { unique: owned.size, instances: state.instances.length, complete };
+  let complete = 0, wholeCopies = 0, retailCopies = 0;
+  owned.forEach(id => {
+    const s = figureSummary(id); if (!s) return;
+    if (s.whole > 0) complete++;
+    wholeCopies += s.whole; retailCopies += s.owned;
+  });
+  return { unique: owned.size, instances: state.instances.length, complete, wholeCopies, retailCopies };
 }
 // Master Collection aggregate (migration 009) — walks every figure/variant
 // slot in the catalog (not just owned ones, since target defaults to 1

@@ -360,7 +360,7 @@ function AddFigureOverlay({ onClose, presetCatalogId = null, presetVariant = nul
                   <p className="af-seclab"><b>Accessories</b> · sealed on card — all {bpReq} assumed present</p>
                 ) : (
                   <React.Fragment>
-                    <p className="af-seclab"><b>Accessories</b> · {fullDone}/{bpReq} complete{blueprint.length ? "" : " — no blueprint on file for this figure"}</p>
+                    <p className="af-seclab"><b>Accessories</b> · {blueprint.length ? `${fullDone}/${bpReq} complete` : isConv ? "none offered" : `${fullDone}/${bpReq} complete — no blueprint on file for this figure`}</p>
                     {binOffers.length > 0 && (
                       <div className="af-binhint">
                         <span className="af-binhint__lab">IN YOUR PARTS BIN</span>

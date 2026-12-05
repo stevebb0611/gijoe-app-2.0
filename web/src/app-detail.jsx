@@ -400,7 +400,30 @@ function yearParts(yearNum) {
 }
 function invTotals() {
   const t = JoeData.totals();
-  return { inInventory: t.unique, instances: t.instances, complete: t.complete };
+  return { inInventory: t.unique, instances: t.instances, complete: t.complete, wholeCopies: t.wholeCopies, retailCopies: t.retailCopies };
+}
+
+// Header "Complete" tile (OPEN_QUESTIONS.md F22): flips like the figure modal
+// between the lineup (figures with a whole copy) and the shelf (every whole
+// copy, duplicates included). The face is a per-viewer preference.
+const COMPLETE_FACE_KEY = 'gijoe.completeTileFace';
+function readCompleteFace() { try { return localStorage.getItem(COMPLETE_FACE_KEY) === 'all'; } catch { return false; } }
+function CompleteTile({ t }) {
+  const [all, setAll] = React.useState(readCompleteFace);
+  const flip = () => setAll((v) => { const n = !v; try { localStorage.setItem(COMPLETE_FACE_KEY, n ? 'all' : 'unique'); } catch { /* storage blocked */ } return n; });
+  return (
+    <button type="button" className={"invk invk--flip" + (all ? " is-flipped" : "")} onClick={flip}
+            aria-label={all ? "All Complete: " + t.wholeCopies + " of " + t.retailCopies : "Unique Complete: " + t.complete + " of " + t.inInventory}>
+      <span className="invk-flip">
+        <span className="invk-face invk-face--front" aria-hidden={all}>
+          <span className="invk__v">{t.complete}<small>/{t.inInventory}</small></span><span className="invk__k">Unique Complete</span>
+        </span>
+        <span className="invk-face invk-face--back" aria-hidden={!all}>
+          <span className="invk__v">{t.wholeCopies}<small>/{t.retailCopies}</small></span><span className="invk__k">All Complete</span>
+        </span>
+      </span>
+    </button>
+  );
 }
 function invMasterTotals() {
   return JoeData.masterTotals();
@@ -1271,7 +1294,7 @@ function InvDetailModal({ catalogId, instId, onClose, onAddInstance }) {
 
 export {
   INV_CAT, INV_CAT_BY_ID,
-  fvm, figParts, figState, applyRebalance, swapSuggestions, applySwaps, yearParts, invTotals, invMasterTotals,
+  fvm, figParts, figState, applyRebalance, swapSuggestions, applySwaps, yearParts, invTotals, invMasterTotals, CompleteTile,
   FactionTag, CompRing, CompBar, PhotoSlot, StockBar, AccItem, DmgPopover, boxLayout, binPullAvail, MasterBadge,
   InvDetailModal,
 };

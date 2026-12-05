@@ -6,7 +6,7 @@
 import React from 'react';
 import { JoeStore } from './store.js';
 import {
-  INV_CAT, fvm, invTotals, invMasterTotals,
+  INV_CAT, fvm, invTotals, invMasterTotals, CompleteTile,
   FactionTag, CompBar, StockBar, MasterBadge,
   InvDetailModal,
 } from './app-detail.jsx';
@@ -209,7 +209,7 @@ function MasterCollectionView({ onNavigate, onAddInstance }) {
           <div className="inv-kpis">
             <div className="invk"><span className="invk__v">{t.inInventory}</span><span className="invk__k">Unique Figures</span></div>
             <div className="invk"><span className="invk__v">{t.instances}</span><span className="invk__k">Total Figures</span></div>
-            <div className="invk"><span className="invk__v">{t.complete}<small>/{t.inInventory}</small></span><span className="invk__k">Complete</span></div>
+            <CompleteTile t={t} />
             <button type="button" className="invk invk--master" title="Back to all Figures" onClick={() => onNavigate('figures')}>
               <MasterBadge size={20} />
               <span className="invk__v">{mt.metSum}<small>/{mt.targetSum}</small></span>

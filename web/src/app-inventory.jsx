@@ -9,7 +9,7 @@ import { JoeStore, JoeData } from './store.js';
 import { SetCard } from './set-card.jsx';
 import {
   INV_CAT,
-  fvm, figParts, figState, yearParts, invTotals, invMasterTotals,
+  fvm, figParts, figState, yearParts, invTotals, invMasterTotals, CompleteTile,
   FactionTag, CompRing, CompBar, PhotoSlot, StockBar, MasterBadge,
   InvDetailModal,
 } from './app-detail.jsx';
@@ -403,7 +403,7 @@ function InventoryView({ onAddFigure, onAddInstance, onNavigate }) {
           <div className="inv-kpis">
             <div className="invk"><span className="invk__v">{t.inInventory}</span><span className="invk__k">Unique Figures</span></div>
             <div className="invk"><span className="invk__v">{t.instances}</span><span className="invk__k">Total Figures</span></div>
-            <div className="invk"><span className="invk__v">{t.complete}<small>/{t.inInventory}</small></span><span className="invk__k">Complete</span></div>
+            <CompleteTile t={t} />
             <button type="button" className="invk invk--master" title="Open the Master Collection" onClick={() => onNavigate('master-collection')}>
               <MasterBadge size={20} />
               <span className="invk__v">{mt.metSum}<small>/{mt.targetSum}</small></span>

@@ -105,6 +105,19 @@
   .invk--master .mcbadge { position: absolute; top: -8px; right: -8px; }
   .invk--master:hover { background: rgba(184,149,46,.14); }
   .invk--master .invk__k { opacity: .85; }
+  /* Complete tile (F22) — flips on click like the figure modal's FIGURE/CONDITION
+     card. Both faces share one grid cell so the tile sizes to the wider face;
+     same Safari z-index backstop as .inv-face. */
+  .invk--flip { background: transparent; cursor: pointer; font: inherit; color: inherit; perspective: 600px; transition: background .12s; }
+  .invk--flip:hover { background: rgba(255,255,255,.08); }
+  .invk-flip { display: grid; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.45,.05,.2,1); }
+  .invk--flip.is-flipped .invk-flip { transform: rotateX(180deg); }
+  .invk-face { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .invk-face--front { z-index: 2; }
+  .invk-face--back { transform: rotateX(180deg); z-index: 1; }
+  .invk--flip.is-flipped .invk-face--front { z-index: 1; }
+  .invk--flip.is-flipped .invk-face--back { z-index: 2; }
+  @media (prefers-reduced-motion: reduce) { .invk-flip { transition: none; } }
 
   /* ===== Master Collection page — Figures-page rows (.ysec / .inv-row / .inv-insts)
      with the Stock column holding per-variant kept/target pills ===== */
