@@ -379,6 +379,7 @@ another holds the cut pieces.
 ### 1983 — Duke (v1, figure catalog id 27 — source F-codes F057–F061)
 
 - **Mechanism:** `match_key` — tags `A`/`B` tie two `group_id` slots to the same colorway.
+  Also `variant_id` (decal, below).
 - **Variants:** F057 A / F058 B / F059 C / F060 D / F061 E — folded into one catalog row
   (id 27) per the standard variant-collapse rule (`VARIANTS.md`)
 - **Matched pieces:** Helmet + M-32 "Pulverizer" Submachine Gun, tagged `A` or `B`. Unlike
@@ -393,7 +394,9 @@ another holds the cut pieces.
 - **Unaffected (plain, independently required):** Helicopter Assault Trooper Backpack,
   Binocular
 - **Bonus (tracked, non-blocking):** American Flag (decal) — reclassified `retail` → `bonus`
-  via `set-accessory-context.mjs`, 2026-07-03
+  via `set-accessory-context.mjs`, 2026-07-03. **Scoped to v1 A only** (`variant_id` →
+  variant_lookup 50), owner-confirmed 2026-12-04: only the 1983 A shipped with the decal; B–E
+  (1984) never did. `server/one-off/set-variant-years-q27.mjs`. No B–E copy had it recorded.
 - **Status:** ✅ implemented and verified (group_id + match_key set, API round-trip and
   `matchedSetSatisfied` unit-checked, 2026-07-03). Visually confirmed in-app 2026-07-06 —
   see `PARTS_BIN.md` §1: Helmet and Gun now render as two independent groups at their own

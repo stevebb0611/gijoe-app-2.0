@@ -988,7 +988,7 @@ function InvDetailModal({ catalogId, instId, onClose, onAddInstance }) {
                         <button key={v.letter} type="button" className={"inv-var" + (cur.variant === v.letter ? " is-sel" : "")} onClick={() => setVariant(v.letter)}>
                           <span className="inv-var__radio"></span>
                           <span className="inv-var__lab">{v.letter || "—"}</span>
-                          <span className="inv-var__tell">{v.tell || "no distinguishing notes"}</span>
+                          <span className="inv-var__tell">{[v.year, v.tell || "no distinguishing notes"].filter(Boolean).join(" · ")}</span>
                         </button>
                       ))}
                     </div>

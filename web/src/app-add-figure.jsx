@@ -321,7 +321,7 @@ function AddFigureOverlay({ onClose, presetCatalogId = null, presetVariant = nul
                       <button key={v.letter} className={"af-var" + (selVar === v.letter ? " is-sel" : "")} onClick={() => setSelVar(v.letter)}>
                         <span className="af-var__radio"></span>
                         <span className="af-var__lab">v{fig.ver} · {v.letter || "—"}</span>
-                        <span className="af-var__tell">{v.tell || "no distinguishing notes"}</span>
+                        <span className="af-var__tell">{[v.year, v.tell || "no distinguishing notes"].filter(Boolean).join(" · ")}</span>
                         <span className="af-var__own">{JoeData.ownedCount(fig.id, v.letter) === 0 ? "not owned" : "×" + JoeData.ownedCount(fig.id, v.letter)}</span>
                       </button>
                     ))}

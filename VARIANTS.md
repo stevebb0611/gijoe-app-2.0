@@ -37,6 +37,10 @@ ProductionVariant            // source: variant_lookup, FK → figureId
                              //   e.g. "Straight-arm · thick thumbs · glossy paint finish"
                              //        "“Mickey Mouse” Cobra logo · mail-away"
   rare     : boolean?        // optional — flags a scarce/valuable variant (e.g. CC v1·A)
+  year     : number?         // variant_lookup.year (migration 024) — set only when this letter
+                             //   shipped later than the figure's catalog year (Duke v1 B–E 1984,
+                             //   Steel Brigade v1 B–E); null = figure's year. Shown before the tell
+                             //   in both variant pickers and as the detail modal's year.
   owned    : number          // count of YOUR instances pinned to this variant (rollup, derived)
 ```
 
