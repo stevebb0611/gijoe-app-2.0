@@ -746,6 +746,10 @@ function InvDetailModal({ catalogId, instId, onClose, onAddInstance }) {
   // ---- live per-copy reads + writes ----
   const raw = cur ? (JoeStore.get().instances.find(i => i.id === cur.id) || {}) : {};
   const moc = !!raw.moc;
+  // Convention checkbox (migration 025): offered on figures with a convention
+  // release, limited to its variant when set; always shown once ticked so it can be cleared.
+  const conv = !!raw.convention;
+  const convOffer = conv || (!!cf.convention && (!cf.convention.variant || cf.convention.variant === (cur ? cur.variant : '')));
   const filecard = raw.filecard || { onFile: false, fileCardId: null, color: '', grade: null, cut: null };
   const marks = (raw.marks && raw.marks.condition) ? raw.marks : dmEmpty(fig.body || 'male');
   // Scope the checklist to this copy's own production variant — a v1 A copy
@@ -827,6 +831,7 @@ function InvDetailModal({ catalogId, instId, onClose, onAddInstance }) {
     return { label: 'unsplit', title: 'Put these pieces back as one sheet', onClick: () => JoeStore.unsplitAcc(cur.id, a[8]) };
   };
   const setMoc = (v) => JoeStore.updateInstance(cur.id, { moc: v });
+  const setConv = (v) => JoeStore.updateInstance(cur.id, { convention: v });
   const setMaster = (v) => JoeStore.updateInstance(cur.id, { masterCollection: v });
   const setCard = (patch) => JoeStore.updateInstance(cur.id, { filecard: { ...filecard, ...patch } });
   const setNotes = (v) => JoeStore.updateInstance(cur.id, { notes: v });
@@ -926,6 +931,13 @@ function InvDetailModal({ catalogId, instId, onClose, onAddInstance }) {
           <span className="inv-cardhd__mocbox">{moc ? "\u2713" : ""}</span>
           <span className="inv-cardhd__moclab">MOC</span>
         </label>
+        {convOffer && (
+          <label className={"inv-cardhd__moc" + (conv ? " is-on" : "")} title="Convention release copy">
+            <input type="checkbox" checked={conv} onChange={e => setConv(e.target.checked)} />
+            <span className="inv-cardhd__mocbox">{conv ? "\u2713" : ""}</span>
+            <span className="inv-cardhd__moclab">CONV.</span>
+          </label>
+        )}
         <div className="inv-cardhd__seg">
           <button className={!flipped ? "is-on" : ""} onClick={() => flipTo(false)}>FIGURE</button>
           <button className={flipped ? "is-on" : ""} onClick={() => flipTo(true)}>CONDITION</button>

@@ -64,14 +64,15 @@ An audit of `gijoe_db_figures_2.0.csv` found code names shared by multiple `full
 - **Kept as real card variation:** General Flagg (Longstreet / L.), Lightfoot (Cory / Corey), Mutt (Stanley R. / G.), Sci-Fi (Fine / Pine).
 - Snake-Eyes and Storm Shadow are intentional name-obfuscation, no fix needed.
 
-**Mainline/convention collision** — mostly resolved by the 2026-07-21 fixes and the **2026-10-30 convention sweep** (`FIGURE_SPLITS.md`), which ended with no convention gear on any retail row and every convention row in Special Release (series 15). Still open: Ice Viper, Steeler, Motor Viper, Starduster, and any per-letter Skystriker rows beyond v1.
+**Mainline/convention collision** — mostly resolved by the 2026-07-21 fixes and the **2026-10-30 convention sweep** (`FIGURE_SPLITS.md`), which ended with no convention gear on any retail row and every convention row in Special Release (series 15). Ice Viper, Steeler, Motor Viper and Starduster resolved 2026-12-04 with the new per-copy **Convention checkbox** instead of a split (`FIGURE_SPLITS.md` "Convention checkbox"). Still open: any per-letter Skystriker rows beyond v1.
 
 | Code name | Status | Notes |
 |---|---|---|
-| Ice Viper | Open — likely genuine split | Same shape as Flint/Quick Kick |
-| Steeler | Open — likely genuine split | Same shape as Flint/Quick Kick |
-| Motor Viper | Open — likely genuine split (variant A only) | |
-| Skystriker / Starduster | Skystriker v1 ✅ split 2026-10-30 · rest open | Starduster + remaining per-letter rows still to check |
+| Ice Viper | ✅ Convention checkbox 2026-12-04 | 3rd convention, no accessories (CSV F717 not split) |
+| Steeler | ✅ Convention checkbox 2026-12-04 | v1.5; helmet + visor (A0025), Uzi retail-only (CSV F724 not split) |
+| Motor Viper | ✅ Convention checkbox 2026-12-04 | 3rd convention, variant A, no accessories (CSV F720 not split) |
+| Starduster | ✅ Convention checkbox 2026-12-04 | variant C; helmet, visor, grenade launcher, JUMP pack retail-only (CSV F722 not split). CSV puts B in 1988 / C in 1989 — year mapping unconfirmed |
+| Skystriker | Skystriker v1 ✅ split 2026-10-30 · rest open | remaining per-letter rows still to check |
 | Python Officer | ✅ Split 2026-10-30 | Convention row F704 (id 533) |
 | Python Tele-Viper | ✅ Split 2026-10-30 | Convention row F705 (id 534) |
 | Python Trooper | ✅ Added 2026-10-30 | New code F725 (id 536), CONV. ACCESSORIES |

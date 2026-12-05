@@ -119,6 +119,35 @@ owned copy before being split. `OPEN_QUESTIONS.md` Q18's triage table flags whic
 un-audited figures currently look like which case — verify before promoting one into this
 doc.
 
+## Convention checkbox (per copy, migration 025, 2026-12-04)
+
+A third option, for a retail figure that was also sold at a convention **with no physical
+difference**: the only way to tell a convention copy apart is its original convention
+packaging. A split row would turn the same figure into a second catalog entry, so instead
+the copy itself gets a **Convention** checkbox next to MOC (detail-modal header + Add Figure).
+
+- `figures.has_convention` turns the checkbox on for a figure; `figures.convention_variant_id`
+  limits it to one production variant (NULL = any). Once ticked it always shows so it can be cleared.
+- `instances.is_convention` is the copy's flag.
+- `figure_accessories.retail_only` marks gear the convention release didn't include. A
+  convention copy doesn't owe those rows: `bpForVariant(bp, variant, splits, convention)` in
+  `shared/completeness.js` drops them, so every per-copy consumer (store summary, checklist,
+  Parts Bin needs, Hose Balance, Excel export) follows. The ⚖ rebalance pool leaves
+  retail-only rows out once any copy of the figure is a convention copy, and
+  `moveInstanceAccessory` refuses to move a retail-only part onto one.
+- The copy stays under the retail figure: same year section, same Master Collection target.
+
+| Figure | Convention | Retail-only (not owed by a convention copy) |
+|---|---|---|
+| Ice Viper v1 (F206) | 3rd convention, any variant | Helmet, Sai (nothing offered) |
+| Motor Viper v1 (F165) | 3rd convention, variant A | — (retail has no accessories) |
+| Steeler v1.5 (F078) | variant n/a | Uzi (helmet + Binocular Headset/visor offered) |
+| Starduster v1 (F138) | variant C | JUMP Jet Pack (helmet, visor, grenade launcher offered) |
+
+These replace the CSV's dropped 700-block rows F717 / F720 / F724 / F722 — **don't split them**
+on a reseed. Data: `server/one-off/set-convention-copies-q18.mjs`. Use a real split (below)
+when the convention edition has genuinely different paint or gear that makes it a separate figure.
+
 ## Figures (chronological by the retail figure's year, then catalog id)
 
 ### 1983 — Stalker v1.5 (retail, figure catalog id 42 — source F-code F076; convention edition, id 528 — F711)

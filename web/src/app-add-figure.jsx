@@ -52,6 +52,7 @@ function AddFigureOverlay({ onClose, presetCatalogId = null, presetVariant = nul
   // commit() (cancelling the wizard never touches the bin). Always <= owned.
   const [pulled, setPulled] = React.useState({});
   const [moc, setMoc] = React.useState(false);       // Mint on Card (sealed) — counts 100% complete
+  const [conv, setConv] = React.useState(false);     // convention-release copy (migration 025)
   const [filecard, setFilecard] = React.useState({ onFile: false, fileCardId: null, color: '', grade: null, cut: null });
   const [coo, setCoo] = React.useState(''); // optional — country of origin, only offered when fig.coo has entries
   const [setId, setSetId] = React.useState(presetSetId); // optional — which known set (if any) this copy belongs to
@@ -70,6 +71,8 @@ function AddFigureOverlay({ onClose, presetCatalogId = null, presetVariant = nul
   const ownedHere = fig ? JoeData.ownedCount(fig.id, variantKey) : 0;
   const isNew = !!fig && ownedHere === 0;
   const varTell = chosen ? chosen.tell : null;
+  const convOffer = !!fig && !!fig.convention && (!fig.convention.variant || fig.convention.variant === variantKey);
+  const isConv = conv && convOffer;
 
   // selecting a figure clears variant + parts + condition; auto-pick for single-variant.
   // Multi-variant figures default to their first (alphabetically earliest,
@@ -79,7 +82,7 @@ function AddFigureOverlay({ onClose, presetCatalogId = null, presetVariant = nul
     if (!fig) return;
     setSelVar(isSingle(fig) ? '' : (presetVariant && fig.id === presetCatalogId ? presetVariant : fig.variants[0].letter));
     setOwnedAcc(presetAcc && fig.id === presetCatalogId ? presetAcc : {}); setPulled({});
-    setMoc(false); setFilecard({ onFile: false, fileCardId: null, color: '', grade: null, cut: null }); setDmg(dmEmpty(fig.body === 'female' ? 'female' : 'male')); setCoo(''); setAccDamage({}); setAccDamageNotes({});
+    setMoc(false); setConv(false); setFilecard({ onFile: false, fileCardId: null, color: '', grade: null, cut: null }); setDmg(dmEmpty(fig.body === 'female' ? 'female' : 'male')); setCoo(''); setAccDamage({}); setAccDamageNotes({});
     setSetId(presetSetId && fig.id === presetCatalogId ? presetSetId : null);
   }, [selId]);
 
@@ -110,7 +113,7 @@ function AddFigureOverlay({ onClose, presetCatalogId = null, presetVariant = nul
   // Scoped to the variant picked in DETAILS (variantKey) — a variant-exclusive
   // accessory (e.g. Blocker's v1 B-only Visor) shouldn't be offered until that
   // variant is chosen. See bpForVariant + ACCESSORY_GROUPS.md "variant_id".
-  const rawBlueprint = fig ? JoeData.bpForVariant(fig.blueprint, variantKey) : [];
+  const rawBlueprint = fig ? JoeData.bpForVariant(fig.blueprint, variantKey, null, isConv) : [];
   // Retailer-exclusive accessories on a set-member figure are only editable via
   // that set's Special Release card (set-card.jsx) — see app-detail.jsx's same filter.
   const blueprint = fig && fig.sets.length > 0 ? rawBlueprint.filter((row) => row[4] !== 'retailer_exclusive') : rawBlueprint;
@@ -219,7 +222,7 @@ function AddFigureOverlay({ onClose, presetCatalogId = null, presetVariant = nul
       if (p > 0) pulls.push({ accessoryId: idOf.get(n), count: p });
     });
     JoeStore.addInstance({
-      catalogId: fig.id, variant: variantKey, moc,
+      catalogId: fig.id, variant: variantKey, moc, convention: isConv,
       acc: moc ? accFull : ownAcc,
       accDamage: moc ? {} : ownDamage,
       accDamageNotes: moc ? {} : ownDamageNotes,
@@ -236,7 +239,7 @@ function AddFigureOverlay({ onClose, presetCatalogId = null, presetVariant = nul
 
   const resetAll = () => {
     setDone(false); setSelId(null); setQuery(""); setSelVar(null); setLoc(""); setNotes("");
-    setOwnedAcc({}); setPulled({}); setMoc(false); setFilecard({ onFile: false, fileCardId: null, color: '', grade: null, cut: null }); setDmg(dmEmpty('male')); setAccDamage({}); setAccDamageNotes({}); setYearF(""); setSetId(null); goto(0);
+    setOwnedAcc({}); setPulled({}); setMoc(false); setConv(false); setFilecard({ onFile: false, fileCardId: null, color: '', grade: null, cut: null }); setDmg(dmEmpty('male')); setAccDamage({}); setAccDamageNotes({}); setYearF(""); setSetId(null); goto(0);
   };
 
   return (
@@ -337,6 +340,15 @@ function AddFigureOverlay({ onClose, presetCatalogId = null, presetVariant = nul
                     <b>Mint on Card <em>MOC</em></b>
                   </span>
                 </label>
+                {convOffer && (
+                  <label className={"inv-moc" + (conv ? " is-on" : "")}>
+                    <input type="checkbox" checked={conv} onChange={e => setConv(e.target.checked)} />
+                    <span className="inv-moc__box">{conv ? "\u2713" : ""}</span>
+                    <span className="inv-moc__txt">
+                      <b>Convention <em>CONV.</em></b>
+                    </span>
+                  </label>
+                )}
 
                 {moc ? (
                   <p className="af-seclab"><b>Accessories</b> · sealed on card — all {bpReq} assumed present</p>

@@ -39,7 +39,7 @@ cd web && npm run dev                    # :5173 with hot reload, proxies /api t
 - **An auto-commit hook** (`.claude/hooks/git-auto-push.sh`, PostToolUse on
   Edit/Write/NotebookEdit/Bash) commits *and pushes* once 5+ files are dirty. Expect
   mid-task commits.
-- **Schema changes** go in a new numbered file in `migrations/` (next: `025_…`), applied
+- **Schema changes** go in a new numbered file in `migrations/` (next: `026_…`), applied
   to the live DB, and mirrored into `gijoe_collection.sql`.
 - **`web/src/store.js` uses synchronous XHR on purpose** (see its header). Don't convert
   it to async without also reworking every `JoeStore.*` call site.
