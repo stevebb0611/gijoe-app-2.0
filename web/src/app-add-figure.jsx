@@ -491,12 +491,12 @@ function AddFigureOverlay({ onClose, presetCatalogId = null, presetVariant = nul
             <div className="af-confirm">
               <div className="af-sum">
                 <div className="af-sum__row"><span>Figure</span><b>
-                  {fig.name}<VersionChip version={fig.ver ? "v" + fig.ver : ""} /><EditionTag context={fig.releaseContext} />{multi && chosen ? <VariantBadge letter={chosen.letter} /> : null}
+                  {fig.name}<VersionChip version={fig.ver ? "v" + fig.ver : ""} /><EditionTag context={isConv ? 'convention' : fig.releaseContext} />{multi && chosen ? <VariantBadge letter={chosen.letter} /> : null}
                   {(!multi && fig.role) ? " · " + fig.role : ""} · {formatYear(fig.year)}
                 </b></div>
                 {multi && <div className="af-sum__row"><span>Variant</span><b>{varTell}</b></div>}
-                <div className="af-sum__row"><span>Copy</span><b>{isNew ? "first of this variant" : "additional copy"}</b></div>
-                <div className="af-sum__row"><span>Accessories</span><b>{moc ? "sealed on card · 100% (assumed present)" : (blueprint.length ? `${fullDone}/${bpReq} complete` : "none on file")}</b></div>
+                <div className="af-sum__row"><span>Copy</span><b>{isConv ? (isNew ? "first convention copy" : "additional convention copy") : (isNew ? "first of this variant" : "additional copy")}</b></div>
+                <div className="af-sum__row"><span>Accessories</span><b>{moc ? "sealed on card · 100% (assumed present)" : (blueprint.length ? `${fullDone}/${bpReq} complete` : isConv ? "none offered" : "none on file")}</b></div>
                 <div className="af-sum__row"><span>Condition</span><b>{moc ? "Mint on Card · factory mint (sealed)" : (ungraded ? "ungraded — map later" : marksCount === 0 ? `${phys.grade} physical / ${paint.grade} paint · confirmed clean` : `${phys.grade} physical / ${paint.grade} paint · ${marksCount} mark${marksCount !== 1 ? "s" : ""}`)}</b></div>
                 <div className="af-sum__row"><span>Location</span><b>{loc || "—"}</b></div>
                 {notes && <div className="af-sum__row"><span>Notes</span><b>{notes}</b></div>}
@@ -508,11 +508,11 @@ function AddFigureOverlay({ onClose, presetCatalogId = null, presetVariant = nul
           {step === 3 && done && (
             <div className="af-okwrap">
               <div className="af-ok">✓</div>
-              <div className="af-ok__h">{fig.name}<VersionChip version={fig.ver ? "v" + fig.ver : ""} /><EditionTag context={fig.releaseContext} /> added</div>
+              <div className="af-ok__h">{fig.name}<VersionChip version={fig.ver ? "v" + fig.ver : ""} /><EditionTag context={isConv ? 'convention' : fig.releaseContext} /> added</div>
               <div className="af-ok__sub">
                 {moc ? "Mint on Card · 100% complete (sealed) · factory mint" : (
                   <React.Fragment>
-                    {blueprint.length ? (fullDone > 0 ? `${fullDone}/${bpReq} accessories complete` : "no accessories yet") : "no blueprint"} ·{" "}
+                    {blueprint.length ? (fullDone > 0 ? `${fullDone}/${bpReq} accessories complete` : "no accessories yet") : isConv ? "no accessories offered" : "no blueprint"} ·{" "}
                     {ungraded ? "condition still to map" : `${phys.grade} / ${paint.grade}`}{loc ? ` · ${loc}` : ""}
                   </React.Fragment>
                 )}

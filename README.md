@@ -312,8 +312,9 @@ Representative sizes: year number ~23px/700 (boxed ink tab) · figure name 16px/
 - `DAMAGE_MAP.md` — how the damage map works and how to edit its zones/masks.
 - `MASTER_COLLECTION.md` — keeper targets, the per-copy star, and the Master Collection page.
 - `FIGURE_SETS.md` — multi-pack sets (instance-level `set_id`) and the Special Release cards.
-- `FIGURE_SPLITS.md` — per-figure log of retail vs convention/mail-in edition splits.
+- `FIGURE_SPLITS.md` — per-figure log of retail vs convention/mail-in edition splits, the per-copy Convention checkbox, and the Q18 collision audit table.
 - `MAIL_RELEASES.md` — mail-in vs mail-order terminology and the per-figure log.
 - `PLANNING.md` — the planned (unbuilt) Parts Bin priority ranking + starred-copy protection (`OPEN_QUESTIONS.md` Q25).
+- `LINE_PROFILES.md` — line profiles (brand, factions, vocabulary, Joe-only feature switches in `shared/lines/gijoe.js`) and the multi-line roadmap.
 
 > Not in this repo: `GI Joe Tracker - Home Wireframes.html` (never committed) held three **archived alternate directions** (Roster Ledger, Cardback Wall, Mission Status) that were explored before this one was chosen. Ignore unless you want prior art.

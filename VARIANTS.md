@@ -52,7 +52,7 @@ ProductionVariant            // source: variant_lookup, FK → figureId
 
 - **`tell` is the heart of it.** Variants are identified by inspection, not by a code on the box. The tell is the human-readable rule ("thick thumbs · glossy finish") the owner matches against the figure in hand. Production stores it as text; it is searchable (Add Figure's search matches against tells).
 - **`letter` is scoped to the version**, not global — "v1 · A" and "v2 · A" are unrelated. Always display and key as `v{ver} · {letter}`.
-- **`owned` is a derived rollup**, not authored — count of instances whose `variantId` resolves to this variant. Drives the "×N / not owned" tag in the picker and `catOwned()` (a figure's total owned = Σ its variants' owned).
+- **`owned` is a derived rollup**, not authored — count of instances whose `variantId` resolves to this variant. Drives the "×N / not owned" tag in the picker via `JoeData.ownedCount(figureId, letter, edition)` (`web/src/store.js`; was `catOwned()` in the prototype). Retail and convention copies count separately — edition defaults to `'retail'`.
 - A Figure with **no** `variants` list is **single-variant** — every copy is unambiguous and no variant pick is offered.
 
 ### Display formats (canonical — reuse everywhere)

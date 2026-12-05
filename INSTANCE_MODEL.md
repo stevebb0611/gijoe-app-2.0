@@ -62,7 +62,7 @@ Instance
                                             // mechanism. The row's ⇄ button (same anchored-popover
                                             // mechanic) also covers moving a unit to another owned
                                             // copy, and — new in August 2026 — swapping a unit
-                                            // (preferring a damaged one, carrying its damage_notes)
+                                            // (preferring a damaged one, carrying its own note)
                                             // out to the Parts Bin as the popover's last option.
 
   damage: {
