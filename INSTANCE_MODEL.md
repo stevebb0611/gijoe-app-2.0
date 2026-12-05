@@ -47,9 +47,10 @@ Instance
                                             // complete = every required accessory.have === true
                                             // "damaged" (July 2026) is a condition notation on a
                                             // HAD unit — never affects complete. Real schema:
-                                            // instance_accessories.units_damaged, clamped <=
-                                            // units_owned (migration 004), plus a free-text
-                                            // damage_notes column (migration 008). Surfaced as a
+                                            // one instance_accessory_damage row per damaged unit,
+                                            // each with its own note (migration 021; replaced the
+                                            // old units_damaged/damage_notes columns), never more
+                                            // rows than units_owned. Surfaced as a
                                             // hashed wedge on the completeness ring sized to the
                                             // damaged share of owned accessories, and — since
                                             // August 2026 (see OPEN_QUESTIONS.md
@@ -79,6 +80,18 @@ Instance
                            // origins (figure_coo, catalog-level) this physical copy is —
                            // a notation like filecardId, optional, doesn't affect completeness.
                            // See OPEN_QUESTIONS.md F17.
+  filecardColor, filecardGrade, filecardCut   // card notes: color text, Poor/Good/Mint,
+                           // 'File Card' (cut) vs 'Full Card' (migrations 019, 023). FILE_CARDS.md.
+
+  moc: boolean             // Mint on Card — sealed; counts 100% complete, no damage map
+  convention: boolean      // convention-release copy (migration 025). Offered only on figures with
+                           // figures.has_convention; owes no figure_accessories.retail_only rows,
+                           // lives in the Convention section with its own No. list, and stays out
+                           // of retail Unique/Complete tallies. FIGURE_SPLITS.md "Convention checkbox".
+  masterCollection: boolean// the Master Collection star (instances.is_master). MASTER_COLLECTION.md.
+  setId: number|null       // which multi-pack set this copy came from (instances.set_id). FIGURE_SETS.md.
+  splits: number[]         // parent accessory ids this copy has cut into pieces (migration 022,
+                           // instance_accessory_splits). ACCESSORY_GROUPS.md "Splittable accessories".
 
   // derived (not stored): physicalGrade, paintGrade  — computed from damage
 ```
@@ -145,7 +158,7 @@ Goal: **maximize the number of whole copies** from the parts on hand, then tell 
 Any accessory where `owned > required × copies` overflows. The extra units are **deposited as loose parts in the Parts Bin** (see `PARTS_BIN.md`); a copy never counts more than its required quantity toward completeness. *(The figure-side overflow field is still named `surplus` in code; the Bin itself no longer surfaces a "surplus" label.)*
 
 ### Year meters (two)
-Year headers show **COVERAGE** (`ownedFigures ÷ rosterFigures`) and **COMPLETE** (`completeNowFigures ÷ ownedFigures`) — coverage answers "how much of the year do I have," completion answers "how many of those are whole."
+Year headers show **Figures** (`ownedSlots ÷ rosterSlots`) and **Complete** (`completeNowSlots ÷ rosterSlots`) — both over the same denominator, the year's full roster counted by production variant (`yearParts()` in `web/src/app-detail.jsx`). Figures answers "how much of the year do I have," Complete "how much of the whole year is whole." Convention copies never count; a letter counts under its own release year.
 
 ---
 

@@ -35,12 +35,12 @@ import). Feature specs:
 | Area | Spec |
 |---|---|
 | Per-copy instances, damage map + derived grades, manual copy order (`pinned_no`), ⇄ move between copies | `INSTANCE_MODEL.md`, `DAMAGE_MAP.md` |
-| Production variants (A/B/C letters, `[A\|B\|C]` bracket, variant-scoped accessories) | `VARIANTS.md` |
+| Production variants (A/B/C letters, `[A\|B\|C]` bracket, variant-scoped accessories, per-letter release years → one row per year) | `VARIANTS.md` |
 | Accessory completeness (`group_id` pick-one, `match_key`, `release_context`, splittable sheets) | `PARTS_BIN.md` → *Accessory completeness model*, `ACCESSORY_GROUPS.md` |
 | Parts Bin, ⚖ Rebalance (move / partial / swap-for-clean), Hose Balance, pull from bin | `PARTS_BIN.md` |
 | Master Collection (star + per-variant targets, year sections) | `MASTER_COLLECTION.md` |
 | Multi-pack sets / Special Release | `FIGURE_SETS.md` |
-| Retail vs convention/mail-in editions | `FIGURE_SPLITS.md`, `MAIL_RELEASES.md` |
+| Retail vs convention/mail-in editions, per-copy Convention checkbox + Convention section | `FIGURE_SPLITS.md`, `MAIL_RELEASES.md` |
 | File cards | `FILE_CARDS.md` |
 | Faction / series / sub-team taxonomy | `TAXONOMY.md` |
 | Search (`normalizeSearch()` punctuation + `&`/"and"/"n" folding — use it for any new search box) | `web/src/search-util.js` |
@@ -97,7 +97,7 @@ Two stacked sticky bars that pin to the top of the viewport. A JS measurement wr
 - **Spacer**, then right-aligned: `YEAR ↑·A–Z` sort button (toggles year asc/desc), `EXPAND ALL`/`COLLAPSE ALL` (hidden while filtering), and a `LIST` / `GALLERY` segmented toggle.
 
 ### 2. Year sections (collapsible, the body)
-The collection is grouped into one `<section>` per release year, rendered in sort order (year asc by default). Each has a **sticky header** and a collapsible body. **On load, every year is collapsed to its summary.** While a filter or search is active, matching years are force-expanded and non-matching years are removed.
+The collection is grouped into one `<section>` per release year, rendered in sort order (year asc by default), followed by two non-year sections: **Convention** (series-15 convention figures + convention copies of retail figures) and **Special Release** (multi-pack set cards + leftover series-15 rows) — see `FIGURE_SPLITS.md` "Convention checkbox". A figure whose production letters shipped in different years (`variant_lookup.year`) appears once per year, each row holding only that year's letters (`VARIANTS.md`). Each has a **sticky header** and a collapsible body. **On load, every year is collapsed to its summary.** While a filter or search is active, matching years are force-expanded and non-matching years are removed.
 
 **2a. Year header** (`.ysec__hd`) — sticky at `top: var(--chrome-h)`, grid `92px 1fr 232px 50px 26px`, gap 18px, padding `12px`, background `--paper`, dashed bottom border. **Expanded state inverts to `--ink` background / `--paper` text.** Columns:
 - Year number — a **black boxed tab** (Oswald 700 ~23px, `--ink` fill, `--paper` text, hard `2px 2px 0` offset shadow); inverts to paper-on-ink when the section is expanded
@@ -171,7 +171,7 @@ From `InventoryApp` (`inventory-app.jsx`). Recreate as component state or a stor
 - `yrAsc`: year sort direction *(persist: prefs)*
 - Derived: filtered+grouped `sections`, `shownCount`, the `--chrome-h` measurement.
 
-Data fetching: the prototype reads a static in-memory catalog. Production needs a real data layer (see `OPEN_QUESTIONS.md` Q3) — likely a paginated/queryable API given 700–800 figures.
+Data fetching: the prototype read a static in-memory catalog. The live app (`web/src/store.js`) fetches `/api/catalog`, `/api/accessories` and `/api/state` once per page load over synchronous XHR — no pagination (see the update note atop `BACKEND_AND_SCALE.md`).
 
 ---
 

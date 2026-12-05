@@ -17,16 +17,16 @@ owner's real collection.
 | File | What it holds |
 |---|---|
 | `main.jsx` | App root — page switch (Figures / Master Collection / Parts Bin) + Tweaks panel |
-| `store.js` | `JoeStore` (API client, sync XHR by design) + `JoeData` (completeness rollups) |
-| `app-inventory.jsx` | Figures page — year sections, list/gallery, filters, instance accordions |
+| `store.js` | `JoeStore` (API client, sync XHR by design) + `JoeData` (completeness rollups; `figureSummary(id, edition)` splits retail / convention copies) |
+| `app-inventory.jsx` | Figures page — year / Convention / Special Release sections, list/gallery, filters, instance accordions |
 | `app-detail.jsx` | Figure detail modal, accessory rows (`AccItem`), ⚖ rebalance/swap engine |
 | `app-add-figure.jsx` | Add Figure overlay (FIND → DETAILS → CONDITION → FINALIZE) |
 | `parts-bin.jsx` | Parts Bin — loose stock, reverse lookup, Hose Balance, splittable parts |
-| `master-collection.jsx` | Master Collection page (star + per-variant targets, year thermometer) |
+| `master-collection.jsx` | Master Collection page (star + per-variant targets, Figures-style year sections) |
 | `set-card.jsx` | Figure Sets / Special Release cards |
 | `accessory-groups.jsx`, `acc-colors.jsx` | Pick-one group rendering, accessory color swatches |
 | `damage-map.jsx`, `assets/figure-{masks,zones}.js` | Damage-map diagram + grade engine |
-| `fig-identity.js`/`.jsx` | Shared 8-field figure identity formatter |
+| `fig-identity.js`/`.jsx` | Shared 8-field figure identity formatter; section helpers (`formatYear`, `sectionOf`, `yearSlices`, `CONVENTION_SECTION`) |
 | `filecards.jsx` | File-card catalog display |
 | `search-util.js` | `normalizeSearch()` — punctuation/`&`/`'n'` folding for search |
 | `tweaks-panel.jsx` | Theme + Export/Import panel |

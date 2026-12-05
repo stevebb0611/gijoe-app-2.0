@@ -170,6 +170,13 @@ prop/mode of `InventoryView`.
   the accordion: the per-figure note, then each starred copy as an `.inv-inst`
   row (★ tab) — a duplicate figure with 1 of 3 copies starred shows exactly
   that 1 row, not 3.
+- **Convention copies count** (2026-12-04): a starred copy with the Convention box
+  ticked still counts toward its figure's per-variant target — Master Collection is
+  the keeper set, unlike the retail-only Unique/Complete tallies (`FIGURE_SPLITS.md`
+  "Convention checkbox"). The page reads every copy (`fvm(cf, 'all')`).
+- **Sections follow the Figures page**: series-15 convention figures group under
+  **Convention**, and a figure whose letters shipped in different years
+  (`variant_lookup.year`) gets one row per year, each with only that year's targets.
 - **KPI tiles** — the same four as the Figures page (Unique Figures / Total
   Figures / Complete / Master Collection), so the header doesn't reflow between
   pages. Replaced the page-specific `Figures In` / `Starred Copies` / `Target
