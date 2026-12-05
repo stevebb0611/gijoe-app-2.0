@@ -21,7 +21,7 @@ const figuresStmt = db.prepare(`
 `);
 
 const variantsStmt = db.prepare(`
-  SELECT id, figure_id, letter, tell, master_target FROM variant_lookup ORDER BY figure_id, letter
+  SELECT id, figure_id, letter, tell, master_target, year FROM variant_lookup ORDER BY figure_id, letter
 `);
 
 const fileCardsStmt = db.prepare(`
@@ -56,7 +56,7 @@ export function buildCatalog() {
   const variantsByFigure = new Map();
   for (const v of variantsStmt.all()) {
     if (!variantsByFigure.has(v.figure_id)) variantsByFigure.set(v.figure_id, []);
-    variantsByFigure.get(v.figure_id).push({ id: v.id, letter: v.letter, tell: v.tell, masterTarget: v.master_target });
+    variantsByFigure.get(v.figure_id).push({ id: v.id, letter: v.letter, tell: v.tell, masterTarget: v.master_target, year: v.year || null });
   }
 
   const cooByFigure = new Map();

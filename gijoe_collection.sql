@@ -26,6 +26,8 @@
 --    - instances.is_master: ADDED (the star — this copy is a committed keeper)
 --    - v_master_collection_progress: ADDED (target vs. starred_count per figure/variant)
 --
+--  Migration 024: variant_lookup.year ADDED (per-variant release year, Q27).
+--
 --  Synced through migration 022 (verified 2026-10-30 against the live DB:
 --  every table, column, index and view matches). Each later migration in
 --  migrations/ must be mirrored here too — server/seed.mjs builds from this file.
@@ -169,6 +171,9 @@ CREATE TABLE IF NOT EXISTS variant_lookup (
     master_target INTEGER NOT NULL DEFAULT 1,
                   -- Master Collection target for this specific production variant
                   -- (migration 009), e.g. a troop-builder variant set to 3.
+    year          INTEGER,
+                  -- release year when this letter shipped later than the figure's
+                  -- catalog year (migration 024, Q27); NULL = same as the figure.
     UNIQUE (figure_id, letter)
 );
 
