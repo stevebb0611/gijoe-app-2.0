@@ -21,7 +21,7 @@ CSV's own **700-block** (`figure_id` 700–724) is the dedicated mail-in/convent
 expansion zone (`VARIANTS.md` §7.5.1) — the collision is almost always a mainline-id row vs.
 its 700-block sibling.
 
-`OPEN_QUESTIONS.md` Q18 has the full audit of every code name currently showing this
+The "Collision audit (from Q18)" table at the end of this doc has the full audit of every code name that showed this
 collision pattern in the CSV, sorted into a starting triage (likely genuine split / likely
 accidental CSV duplicate / ambiguous). **Read that table before adding a new entry here** —
 it's the backlog this doc's entries are worked off of.
@@ -454,3 +454,34 @@ when the convention edition has genuinely different paint or gear that makes it 
 - **Source:** owner instruction, 2026-10-30. Pre-run backup:
   `backups/gijoe_collection_20261030135247.db`.
 - **Status:** ✅ live DB. The root CSVs are not updated (deferred resync).
+
+## Collision audit (from Q18)
+
+Moved here from `OPEN_QUESTIONS.md` Q18 when it closed 2026-12-04. Every code name the July 2026
+CSV audit flagged as a mainline/convention collision, with how it was resolved. Older citations
+to "Q18's triage table" mean this table.
+
+| Code name | Status | Notes |
+|---|---|---|
+| Ice Viper | ✅ Convention checkbox 2026-12-04 | 3rd convention, no accessories (CSV F717 not split) |
+| Steeler | ✅ Convention checkbox 2026-12-04 | v1.5; helmet + visor (A0025), Uzi retail-only (CSV F724 not split) |
+| Motor Viper | ✅ Convention checkbox 2026-12-04 | 3rd convention, variant A, no accessories (CSV F720 not split) |
+| Starduster | ✅ Convention checkbox 2026-12-04 | variant C; helmet, visor, grenade launcher, JUMP pack retail-only (CSV F722 not split). variant years B 1988 / C 1989 set 2026-12-04 |
+| Skystriker | ✅ Split 2026-10-30 · letters confirmed 2026-12-04 | retail F272 + convention F712 "Thunder" both carry A/B map-grid variants; CSV F713 = convention B |
+| Python Officer | ✅ Split 2026-10-30 | Convention row F704 (id 533) |
+| Python Tele-Viper | ✅ Split 2026-10-30 | Convention row F705 (id 534) |
+| Python Trooper | ✅ Added 2026-10-30 | New code F725 (id 536), CONV. ACCESSORIES |
+| Outback | ✅ Split 2026-10-30 | Convention row F703 (id 531) |
+| Falcon | ✅ Split 2026-10-30 | Convention row F700 (id 530) |
+| Gung-Ho (v2 pair) | ✅ Split 2026-10-30 | Convention row F702 (id 529) |
+| Zarana | ✅ Split 2026-10-30 | A/B/C all retail; convention row F716 (id 535) |
+| Heavy Metal | ✅ Resolved 2026-10-30 | "Rampage" F706 (id 537) is its own convention figure |
+| Rumbler | ✅ Resolved 2026-10-30 | "Footloose" F721 (id 538) is its own convention figure |
+| Shortfuse | ✅ Resolved 2026-10-30 | Convention-only; `series_id` → 15 |
+| Fighter Pilot | ✅ Resolved 2026-10-30 | Convention-only; `series_id` → 15 |
+| Undercover Scarlett | ✅ Resolved 2026-07-21 | Convention-only; `series_id` → 15 |
+| Tripwire | ✅ Resolved 2026-07-21 | Convention edition; `series_id` → 15 |
+| Snake Eyes (convention pair) | ✅ Resolved 2026-07-21 | Convention edition; `series_id` → 15 |
+| Snow Serpent (v1 pair) | ✅ Split 2026-07-21 | |
+| Roadblock (v2 pair) | ✅ Split 2026-07-21 | |
+| Stalker (v1.5 B pair) | ✅ Split 2026-07-22 | 3-way tie |

@@ -54,45 +54,6 @@ A planned major expansion (~3× the figures/accessories experience). Direction a
 ### Q16. Sub-Team "chase" view — 🔭 parked idea, low priority
 Beyond sub-team as a filter/grouping axis (resolved, see `TAXONOMY.md`), an early prototype explored sub-teams (Tiger Force, Night Force, Battle Corps, etc.) as **collectible sets to chase to completion** — tile of member chips by owned-state, a SET FOCUS overlay, large-roster collapse. Low priority because it's a presentation layer only, addable anytime without schema work. If revived: needs an authored set→members table (rosters aren't in the seed catalog), a decision on whether "chase" status reuses complete-now logic, and a nav slot. The prototype build (`GI Joe Tracker - Sub-Team Chase.html` + `subteam-chase.jsx`) was never committed to this repo.
 
-### Q18. CSV data quality — `full_name` field review (flagged July 2026, mostly still open)
-An audit of `gijoe_db_figures_2.0.csv` found code names shared by multiple `full_name` values. 4 genuine distinct-character cases were resolved via `character_key` (migration 002). The rest — mostly typos, a few real file-card variation — need owner verification against physical cards or a trusted reference (YoJoe, HissTank) before correcting; **do not bulk-correct**.
-
-**Flint (F125/F701) is fully resolved** — worked end-to-end as the concrete case: three spellings (Faireborn/Faireborne/Fairborne) confirmed as real era-correct file-card text, not a typo; F125's `release_context` corrected `"1992 Convention"` → `retail`; F701 (the real 1992 Convention-exclusive Flint, previously silently dropped by `server/seed.mjs`'s dedup logic) recreated as its own catalog row with an owner-confirmed accessory blueprint.
-
-**Name-typo review — done 2026-12-04** (`server/one-off/fix-full-name-typos-q18.mjs`, 9 rows):
-- **Fixed:** Gung-Ho v1 → "LaFitte, Ettiene R." to match v3–v5. The 1987 v2 and convention F702 keep "La Fitte, Etienne R." on purpose. Heavy Duty v2 → Lamont. Low-Light v2 → Cooper G. Every Vincent R. row (Falcon v1, convention F700, Lt. Falcon v2) → "Falcon". Ozone v1–v3 → David F. to match v4.
-- **Kept as real card variation:** General Flagg (Longstreet / L.), Lightfoot (Cory / Corey), Mutt (Stanley R. / G.), Sci-Fi (Fine / Pine).
-- Snake-Eyes and Storm Shadow are intentional name-obfuscation, no fix needed.
-
-**Mainline/convention collision** — mostly resolved by the 2026-07-21 fixes and the **2026-10-30 convention sweep** (`FIGURE_SPLITS.md`), which ended with no convention gear on any retail row and every convention row in Special Release (series 15). Ice Viper, Steeler, Motor Viper and Starduster resolved 2026-12-04 with the new per-copy **Convention checkbox** instead of a split (`FIGURE_SPLITS.md` "Convention checkbox"). Still open: any per-letter Skystriker rows beyond v1.
-
-| Code name | Status | Notes |
-|---|---|---|
-| Ice Viper | ✅ Convention checkbox 2026-12-04 | 3rd convention, no accessories (CSV F717 not split) |
-| Steeler | ✅ Convention checkbox 2026-12-04 | v1.5; helmet + visor (A0025), Uzi retail-only (CSV F724 not split) |
-| Motor Viper | ✅ Convention checkbox 2026-12-04 | 3rd convention, variant A, no accessories (CSV F720 not split) |
-| Starduster | ✅ Convention checkbox 2026-12-04 | variant C; helmet, visor, grenade launcher, JUMP pack retail-only (CSV F722 not split). CSV puts B in 1988 / C in 1989 — year mapping unconfirmed |
-| Skystriker | Skystriker v1 ✅ split 2026-10-30 · rest open | remaining per-letter rows still to check |
-| Python Officer | ✅ Split 2026-10-30 | Convention row F704 (id 533) |
-| Python Tele-Viper | ✅ Split 2026-10-30 | Convention row F705 (id 534) |
-| Python Trooper | ✅ Added 2026-10-30 | New code F725 (id 536), CONV. ACCESSORIES |
-| Outback | ✅ Split 2026-10-30 | Convention row F703 (id 531) |
-| Falcon | ✅ Split 2026-10-30 | Convention row F700 (id 530) |
-| Gung-Ho (v2 pair) | ✅ Split 2026-10-30 | Convention row F702 (id 529) |
-| Zarana | ✅ Split 2026-10-30 | A/B/C all retail; convention row F716 (id 535) |
-| Heavy Metal | ✅ Resolved 2026-10-30 | "Rampage" F706 (id 537) is its own convention figure |
-| Rumbler | ✅ Resolved 2026-10-30 | "Footloose" F721 (id 538) is its own convention figure |
-| Shortfuse | ✅ Resolved 2026-10-30 | Convention-only; `series_id` → 15 |
-| Fighter Pilot | ✅ Resolved 2026-10-30 | Convention-only; `series_id` → 15 |
-| Undercover Scarlett | ✅ Resolved 2026-07-21 | Convention-only; `series_id` → 15 |
-| Tripwire | ✅ Resolved 2026-07-21 | Convention edition; `series_id` → 15 |
-| Snake Eyes (convention pair) | ✅ Resolved 2026-07-21 | Convention edition; `series_id` → 15 |
-| Snow Serpent (v1 pair) | ✅ Split 2026-07-21 | |
-| Roadblock (v2 pair) | ✅ Split 2026-07-21 | |
-| Stalker (v1.5 B pair) | ✅ Split 2026-07-22 | 3-way tie |
-
-`FIGURE_SPLITS.md` is the per-figure log once any of these get resolved (split via `server/split-release-edition.mjs`, or confirmed as a duplicate). The systemic silent-drop bug that caused the Flint gap is fixed (dropped rows now log explicitly on every reseed).
-
 ### Q19. CSV data quality — `is_vehicle_driver` / `vehicle` review (flagged July 2026)
 Grunt v1.5 (F065) shows `is_vehicle_driver = 0` while its sibling v2 (F066) = 1 and the same-series Grand Slam carries the flag on all three of its rows — worth confirming whether Grunt v1.5 should too, or genuinely shipped standalone. Not independently verified; flagged from the data pattern alone.
 
@@ -185,6 +146,7 @@ Kept so existing `Q#`/`F#` citations elsewhere in the repo keep resolving to som
 - **Q17b.** Vite port built — real Vite build in `web/`, confirmed pixel-identical to the prototype at port time. (The root-level prototype files' dual-maintenance risk flagged here is now closed out: as of 2026-08-16 they carry an explicit "frozen mirror, don't edit" header pointing at their `web/src` counterpart.)
 - **Q17c.** Per-instance data model built — `instances`, `instance_accessories`, `variant_lookup` are live; `figures` is pure read-only catalog. Migration: `migrations/001_per_instance_model.sql`.
 - **Q17d.** catalog-data.js → DB sync resolved — `server/catalog.js` computes the catalog live from the DB on every request; the root `catalog-data.js`/`wf-data.jsx`/`add-figure-catalog.js` are historical, not read by the live app.
+- **Q18.** CSV `full_name` + mainline/convention collision audit closed 2026-12-04. Names: 9 typo rows fixed (`server/one-off/fix-full-name-typos-q18.mjs`); kept as real card text — Flint, General Flagg, Lightfoot, Mutt, Sci-Fi, Spirit v3 ("Charlie NMI"); Ace/Airborne/Mercer/Windchill are distinct characters (`character_key`). Collisions: every dropped 700-block CSV row accounted for — splits, Special Release rows, or the per-copy Convention checkbox (Ice Viper, Motor Viper, Steeler, Starduster). Full per-figure table: `FIGURE_SPLITS.md` "Collision audit (from Q18)". The root CSVs still carry the old spellings — part of the deferred CSV resync (Q21).
 - **Q20.** TablePlus/live-server concurrent-write bug fixed July 2026 — switched `gijoe_collection.db` to WAL journal mode (`server/db.js`) so TablePlus and the running server can read/write concurrently without lock contention.
 - **Q22.** Master Collection starred-row layout fixed August 2026 — new scoped `.mc-inst` row layout (flex, not the Figures page's shared 5-column grid) to remove dead space next to the stock bar. See `MASTER_COLLECTION.md`.
 - **Q27.** Variant letters spanning release years resolved 2026-12-04 — `variant_lookup.year` (migration 024): Duke v1 A 1983 / B–E 1984; Steel Brigade v1 A 1987 / B–C 1988 / D–E 1989. Duke v1 decal now A-only (`ACCESSORY_GROUPS.md`). Steel Brigade D.1/D.2 merged into D (COO-only difference — see Q30). Scripts: `server/one-off/set-variant-years-q27.mjs`, `merge-steel-brigade-v1-d.mjs`.

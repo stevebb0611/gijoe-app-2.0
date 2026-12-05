@@ -83,7 +83,7 @@ function Row({ fig, selId, openIds, onToggle, onOpen, onAddInstance }) {
                 </span>
               : <React.Fragment>
                   <StockBar pct={single.pct} />
-                  <span className="inv-stock__n">{single.own}/{single.req}</span>
+                  {single.req > 0 && <span className="inv-stock__n">{single.own}/{single.req}</span>}
                   {single.pct !== 100 && <span className="inv-stock__miss" title={single.missing.join(', ')}>{single.missing.join(', ') || "—"}</span>}
                   {LINE.features.fileCards && single.cardOnFile && <span className="inv-fc" title="File card on file">+ File Card</span>}
                 </React.Fragment>}
