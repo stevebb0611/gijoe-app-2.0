@@ -30,7 +30,7 @@
 --  Migration 025: figures.has_convention/convention_variant_id, instances.is_convention,
 --    figure_accessories.retail_only ADDED (per-copy Convention checkbox, Q18).
 --
---  Synced through migration 022 (verified 2026-10-30 against the live DB:
+--  Synced through migration 025 (verified 2026-12-04 against the live DB:
 --  every table, column, index and view matches). Each later migration in
 --  migrations/ must be mirrored here too — server/seed.mjs builds from this file.
 -- ============================================================

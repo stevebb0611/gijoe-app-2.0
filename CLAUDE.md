@@ -1,7 +1,7 @@
 # CLAUDE.md — G.I. Joe Collection
 
 A personal **inventory + condition tracker** for a large vintage G.I. Joe collection
-(target **700–800 figures**; ~940 owned copies as of October 2026). Single user,
+(target **700–800 figures**; ~940 owned copies as of December 2026). Single user,
 localhost only. Read this, then `README.md`, then `OPEN_QUESTIONS.md`.
 
 **The current task is always extending the live app in `web/` + `server/`.** The

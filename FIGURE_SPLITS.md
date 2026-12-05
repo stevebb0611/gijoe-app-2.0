@@ -76,7 +76,8 @@ turned out to be wrong once the owner confirmed both against the source data.
 
 No schema change — `figures.release_context` (`retail`/`convention`/`mail_in`/`mail_order`,
 the last two distinguished per `MAIL_RELEASES.md`), `series_id 15` (the sentinel non-retail
-bucket, heading "Special Release" as of 2026-07-20 — see `MAIL_RELEASES.md`), and
+bucket — convention rows show under the **Convention** heading, the rest under **Special
+Release**, since 2026-12-04; see `MAIL_RELEASES.md`), and
 `figure_accessories` keyed on `figure_id` already do the whole job (`VARIANTS.md` §7.5). What
 a split entry actually sets on the new row:
 

@@ -37,10 +37,16 @@ ProductionVariant            // source: variant_lookup, FK → figureId
                              //   e.g. "Straight-arm · thick thumbs · glossy paint finish"
                              //        "“Mickey Mouse” Cobra logo · mail-away"
   rare     : boolean?        // optional — flags a scarce/valuable variant (e.g. CC v1·A)
-  year     : number?         // variant_lookup.year (migration 024) — set only when this letter
-                             //   shipped later than the figure's catalog year (Duke v1 B–E 1984,
-                             //   Steel Brigade v1 B–E); null = figure's year. Shown before the tell
-                             //   in both variant pickers and as the detail modal's year.
+  year     : number?         // variant_lookup.year (migration 024) — set when this letter shipped
+                             //   in a different year than the figure's catalog year (Duke v1 B–E
+                             //   1984; Steel Brigade v1 A 1987 / B–C 1988 / D–E 1989; Starduster v1
+                             //   A 1987 / B 1988 / C 1989); null = figure's year. Shown before the
+                             //   tell in both variant pickers and as the detail modal's year.
+                             //   Since 2026-12-04 a figure whose letters span years is shown as
+                             //   one row PER YEAR on Figures + Master Collection (yearSlices() in
+                             //   web/src/fig-identity.js): each row holds only that year's letters
+                             //   and copies, and counts toward that year's meters. Copy "No. N"
+                             //   stays figure-wide; the detail modal still shows the whole figure.
   owned    : number          // count of YOUR instances pinned to this variant (rollup, derived)
 ```
 

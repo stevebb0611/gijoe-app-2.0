@@ -76,9 +76,10 @@ delete localStorage.dm_zones2; location.reload()
 Zone/art alignment is verified by overlaying the zone cells on the PNG rather than by
 screenshotting the page (the capture tooling does not always composite the art). The
 overlay renders each zone in a distinct tint on top of `assets/fig/<gender>-<view>.png`
-at the mask's `cols`×`rows` resolution; the last renders are in `scratch/zonecheck-male-front.png`
-and `scratch/zonecheck-male-rear.png`. If the art itself is replaced, regenerate that view's
-entry in `figure-masks.js` from the new PNG's alpha channel before touching zones.
+at the mask's `cols`×`rows` resolution (the check renders are throwaway and not kept in the
+repo). If the art itself is replaced, regenerate that view's entry in
+`web/src/assets/figure-masks.js` (the prototype's copy is `assets/figure-masks.js`) from the new
+PNG's alpha channel before touching zones.
 
 ## Grading
 
