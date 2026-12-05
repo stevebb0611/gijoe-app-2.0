@@ -23,6 +23,7 @@
 //   coo: '' (unset) | 'China'|'Hong Kong'|'Indonesia' — country of origin, a
 //   notation like filecard, not a completeness input (see catalog `coo[]`).
 //   moc: true = Mint-on-Card (sealed) — counts 100% complete regardless of acc
+//   convention: true = convention-release copy (migration 025) — owes no retailOnly rows
 //   phys/paint: grade string ('Mint'…'Poor') or null when ungraded — derived live
 //   from `marks` (not stored), same as the DB's own damage JSON design.
 import { physicalGrade, paintGrade } from './damage-map.jsx';
@@ -103,14 +104,14 @@ function figureSummary(catalogId) {
     // A copy's own production variant only owes the accessories scoped to it
     // (e.g. Blocker v1 B's Visor doesn't apply to a v1 A copy) — see
     // bpForVariant (shared/completeness.js) and ACCESSORY_GROUPS.md "variant_id".
-    const bpv = bpForVariant(bp, i.variant, i.splits);
+    const bpv = bpForVariant(bp, i.variant, i.splits, i.convention);
     const req = bpReq(bpv);
     // The file card does NOT gate completeness — it's a separate notation.
     // (A sealed/MOC copy carries its card on the backer, so it reads as on file.)
     const card = moc || !!(i.filecard && i.filecard.onFile);
     const { phys, paint } = gradeOf(i);
     return {
-      id: i.id, variant: i.variant, coo: i.coo, loc: i.loc, notes: i.notes, moc,
+      id: i.id, variant: i.variant, coo: i.coo, loc: i.loc, notes: i.notes, moc, convention: !!i.convention,
       phys, paint, acc, accDamage: i.accDamage || {}, cardOnFile: card, masterCollection: !!i.masterCollection,
       own: moc ? req : instOwn(bpv, acc), req,
       pct: moc ? 100 : instPct(bpv, acc), whole: moc ? true : instWhole(bpv, acc),

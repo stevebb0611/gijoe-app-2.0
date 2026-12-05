@@ -574,8 +574,8 @@ export const swapAccessoryToBin = db.transaction((instanceId, name) => {
   return true;
 });
 
-const getInstanceFigureAndVariant = db.prepare('SELECT figure_id, variant_id FROM instances WHERE id = ?');
-const getFigureAccessoryVariant = db.prepare('SELECT variant_id, quantity_required FROM figure_accessories WHERE figure_id = ? AND accessory_id = ?');
+const getInstanceFigureAndVariant = db.prepare('SELECT figure_id, variant_id, is_convention FROM instances WHERE id = ?');
+const getFigureAccessoryVariant = db.prepare('SELECT variant_id, quantity_required, retail_only FROM figure_accessories WHERE figure_id = ? AND accessory_id = ?');
 const oldestInstanceDamageRowsToMove = db.prepare(`
   SELECT id FROM instance_accessory_damage WHERE instance_id = ? AND accessory_id = ? ORDER BY id ASC LIMIT ?
 `);
@@ -608,6 +608,8 @@ export const moveInstanceAccessory = db.transaction((fromInstanceId, toInstanceI
 
   const scoped = getFigureAccessoryVariant.get(from.figure_id, accId);
   if (scoped && scoped.variant_id != null && scoped.variant_id !== to.variant_id) return false;
+  // a convention copy doesn't owe retail-only gear (migration 025)
+  if (scoped && scoped.retail_only && to.is_convention) return false;
 
   const src = db.prepare('SELECT units_owned FROM instance_accessories WHERE instance_id = ? AND accessory_id = ?').get(fromInstanceId, accId);
   if (!src || src.units_owned < count) return false;

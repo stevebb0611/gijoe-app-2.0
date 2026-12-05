@@ -58,7 +58,7 @@ function buildNeeds() {
       if (c.moc) return; // sealed — accessories aren't tracked individually, never a pull target
       // A copy only "needs" what its own production variant actually calls
       // for — see bpForVariant + ACCESSORY_GROUPS.md "variant_id".
-      const bpv = JoeData.bpForVariant(bp, c.variant, c.splits);
+      const bpv = JoeData.bpForVariant(bp, c.variant, c.splits, c.convention);
       bpv.forEach(([name, q, accessoryId]) => {
         const have = (c.acc && c.acc[name]) || 0;
         if (have < q) {
@@ -518,7 +518,7 @@ function buildHoseBalance() {
     const rows = new Map(); // hose code -> row for this figure
     sum.copies.forEach(c => {
       if (c.moc) return;
-      JoeData.bpForVariant(bp, c.variant, c.splits).forEach(([name, q, accessoryId]) => {
+      JoeData.bpForVariant(bp, c.variant, c.splits, c.convention).forEach(([name, q, accessoryId]) => {
         const meta = JoeData.ACC_BY_ID.get(accessoryId);
         const len = meta && byCode.get(meta.code); if (!len) return;
         if (!rows.has(len.code)) rows.set(len.code, { id, year: cf.year, fig: figLabel(cf), req: q, copies: 0, withN: 0, withoutN: 0, have: 0, need: 0 });

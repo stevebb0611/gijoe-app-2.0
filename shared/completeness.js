@@ -3,7 +3,7 @@
 // functions over plain arrays/objects only — no DOM/XHR/Node dependencies — so
 // the same file imports cleanly from both a Vite bundle and a Node ESM module.
 //
-// Blueprint items are [name, quantity_required, accessory_id, group_id, release_context, match_key, color, variantLetter, splitOf].
+// Blueprint items are [name, quantity_required, accessory_id, group_id, release_context, match_key, color, variantLetter, splitOf, retailOnly].
 // Three axes restructure the flat list (see PARTS_BIN.md "Accessory completeness model" + ACCESSORY_GROUPS.md):
 //   group_id    — interchangeable variants ("own any one" satisfies the slot)
 //   match_key   — when 2+ group_id slots have members sharing a match_key, those
@@ -27,10 +27,15 @@
 // show only on copies that split their parent; the parent shows only on copies
 // that didn't. Without a copy (catalog views, a new copy in Add Figure) nothing
 // is split.
-export function bpForVariant(bp, variantLetter, splits) {
+//
+// retailOnly (index 9, migration 025) marks gear that wasn't offered with a
+// figure's convention release. Pass `convention` = the copy's Convention checkbox
+// (instances.is_convention): a convention copy doesn't owe those rows.
+export function bpForVariant(bp, variantLetter, splits, convention) {
   const split = new Set(splits || []);
   return (bp || []).filter((a) => (!a[7] || a[7] === variantLetter)
-    && (a[8] ? split.has(a[8]) : !split.has(a[2])));
+    && (a[8] ? split.has(a[8]) : !split.has(a[2]))
+    && !(convention && a[9]));
 }
 export function clusterBlueprint(bp) {
   const retail = (bp || []).filter((a) => !a[4] || a[4] === 'retail');

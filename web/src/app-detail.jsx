@@ -179,12 +179,15 @@ function figState(fig) {
   // Split sheets and their pieces (migration 022) sit out too — which of the
   // two a copy shows depends on that copy's own split state.
   const splitParents = new Set(bp.map((row) => row[8]).filter(Boolean));
-  const rebalanceBp = bp.filter((row) => !row[7] && !row[8] && !splitParents.has(row[2]));
   const copies = sum ? sum.copies : [];
+  // Retail-only rows (migration 025) sit out too once any copy is a convention
+  // copy — that copy doesn't owe them, so the copies no longer share a blueprint.
+  const anyConvention = copies.some((c) => c.convention);
+  const rebalanceBp = bp.filter((row) => !row[7] && !row[8] && !splitParents.has(row[2]) && !(anyConvention && row[9]));
   const owned = copies.length;
   const reqPer = bpReq(bp);
   const instances = copies.map(c => {
-    const bpv = bpForVariant(bp, c.variant, c.splits);
+    const bpv = bpForVariant(bp, c.variant, c.splits, c.convention);
     return {
       id: c.id, no: c.no, own: c.own, req: c.req, pct: c.pct, whole: c.whole, missing: c.missing, moc: !!c.moc,
       have: c.moc ? bpv.map(([, q]) => q) : bpv.map(([n, q]) => Math.min(c.acc[n] || 0, q)),
@@ -298,7 +301,7 @@ function buildSwaps() {
     const sum = JoeData.figureSummary(id); if (!sum) return;
     sum.copies.forEach(c => {
       if (c.moc) return; // sealed — no per-unit damage tracked, nothing to swap
-      const bpv = bpForVariant(bp, c.variant, c.splits);
+      const bpv = bpForVariant(bp, c.variant, c.splits, c.convention);
       bpv.forEach(([name, , accessoryId]) => {
         const damaged = (c.accDamage && c.accDamage[name]) || 0;
         if (damaged > 0) swaps.push({ instanceId: c.id, catalogId: id, no: c.no, accessory: name, accessoryId });
@@ -748,7 +751,7 @@ function InvDetailModal({ catalogId, instId, onClose, onAddInstance }) {
   // Scope the checklist to this copy's own production variant — a v1 A copy
   // shouldn't be asked (or able) to check off a v1 B-only accessory. See
   // bpForVariant (shared/completeness.js) + ACCESSORY_GROUPS.md "variant_id".
-  const rawBp = bpForVariant(fig.blueprint, cur ? cur.variant : null, cur ? cur.splits : null);
+  const rawBp = bpForVariant(fig.blueprint, cur ? cur.variant : null, cur ? cur.splits : null, cur ? cur.convention : false);
   // Retailer-exclusive accessories on a figure that belongs to a known set move
   // to being editable only inside that set's Special Release card (set-card.jsx)
   // — showing them here too was the "too congested" complaint (migration 016).
@@ -796,7 +799,7 @@ function InvDetailModal({ catalogId, instId, onClose, onAddInstance }) {
   // A piece can only move to a copy that has split that sheet; a sheet only to one that hasn't.
   const splitMatches = (a, c) => a[8] ? (c.splits || []).includes(a[8]) : !(c.splits || []).includes(a[2]);
   const moveTargetsFor = (a) => displayCopies.length > 1
-    ? displayCopies.filter((c) => c.id !== cur.id && (!a[7] || a[7] === c.variant) && splitMatches(a, c) && ((c.acc && c.acc[a[0]]) || 0) < a[1]).map((c) => ({ id: c.id, no: c.no }))
+    ? displayCopies.filter((c) => c.id !== cur.id && (!a[7] || a[7] === c.variant) && !(a[9] && c.convention) && splitMatches(a, c) && ((c.acc && c.acc[a[0]]) || 0) < a[1]).map((c) => ({ id: c.id, no: c.no }))
     : null;
   const moveUnit = (name, destId, qty) => JoeStore.moveAcc(cur.id, destId, name, qty);
   const swapUnitToBin = (name) => JoeStore.swapAccessoryToBin(cur.id, name);

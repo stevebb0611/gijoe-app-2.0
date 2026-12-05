@@ -101,7 +101,7 @@ function buildFiguresSheet(wb, catalog, instancesByFigure) {
     // Each copy only owes accessories scoped to its own production variant
     // (e.g. Blocker's v1 B-only Visor) — see bpForVariant + ACCESSORY_GROUPS.md
     // "variant_id".
-    const wholeCount = insts.filter((inst) => inst.moc || instWhole(bpForVariant(bp, inst.variant), inst.acc || {})).length;
+    const wholeCount = insts.filter((inst) => inst.moc || instWhole(bpForVariant(bp, inst.variant, inst.splits, inst.convention), inst.acc || {})).length;
     const status = insts.length === 0 ? 'unowned' : (wholeCount > 0 ? 'complete' : 'incomplete');
 
     const cooVals = [...new Set(insts.map((i) => i.coo).filter(Boolean))];
@@ -196,7 +196,7 @@ function buildAccessoriesSheet(wb, catalog, instancesByFigure) {
       const acc = inst.acc || {};
       // Only list accessories this copy's own production variant actually
       // calls for — see bpForVariant + ACCESSORY_GROUPS.md "variant_id".
-      for (const [name, , , groupId, releaseContext, matchKey] of bpForVariant(bp, inst.variant)) {
+      for (const [name, , , groupId, releaseContext, matchKey] of bpForVariant(bp, inst.variant, inst.splits, inst.convention)) {
         const context = releaseContext || 'retail';
         const owned = inst.moc || (acc[name] || 0) > 0;
         const row = ws.addRow({
