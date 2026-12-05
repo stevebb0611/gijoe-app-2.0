@@ -68,7 +68,7 @@ function Row({ fig, selId, openIds, onToggle, onOpen, onAddInstance }) {
               onClick={() => ghost ? addFromRow(fig, onAddInstance) : onToggle(rowKey(fig))}>
         <span className="inv-thumb" data-tag={ghost ? "—" : ""}></span>
         <span className="inv-name">
-          <b>{fig.name}<VersionChip version={fig.version} /><EditionTag context={isConvRow(fig) ? 'convention' : fig.releaseContext} conventionKind={isConvRow(fig) ? null : fig.conventionKind} /><SetTag sets={fig.sets} /><SubGroupTag subGroup={fig.subGroup} /><VariantBracket variants={fig._vars} owned={ownedLetters} /><VehicleTag vehicle={fig.vehicle} inline /></b>
+          <b>{fig.name}<VersionChip version={fig.version} /><EditionTag context={isConvRow(fig) ? 'convention' : fig.releaseContext} conventionKind={isConvRow(fig) ? null : fig.conventionKind} /><SetTag sets={fig.sets} /><SubGroupTag subGroup={fig.subGroup} /><VariantBracket variants={fig._vars} owned={ownedLetters} force={fig._narrowed} /><VehicleTag vehicle={fig.vehicle} inline /></b>
           <i>{fig.specialty}</i>
         </span>
         <FactionTag faction={fig.faction} mini />
@@ -136,7 +136,7 @@ function GalleryCard({ fig, onOpen, onAddInstance }) {
     <button className={"card inv-card" + (ghost ? " is-ghostcard" : "")} onClick={() => ghost ? addFromRow(fig, onAddInstance) : onOpen(fig.id, copies[0].id)}>
       <div className="card__corner"><FactionTag faction={fig.faction} mini /></div>
       <PhotoSlot className="card__photo" src={fig.image} />
-      <div className="card__name">{fig.name}<VersionChip version={fig.version} /><EditionTag context={isConvRow(fig) ? 'convention' : fig.releaseContext} conventionKind={isConvRow(fig) ? null : fig.conventionKind} /><SetTag sets={fig.sets} /><SubGroupTag subGroup={fig.subGroup} /><VariantBracket variants={fig._vars} owned={ownedLetters} /></div>
+      <div className="card__name">{fig.name}<VersionChip version={fig.version} /><EditionTag context={isConvRow(fig) ? 'convention' : fig.releaseContext} conventionKind={isConvRow(fig) ? null : fig.conventionKind} /><SetTag sets={fig.sets} /><SubGroupTag subGroup={fig.subGroup} /><VariantBracket variants={fig._vars} owned={ownedLetters} force={fig._narrowed} /></div>
       <div className="card__var">{fig.specialty}</div>
       {!ghost && multi && st.moves.length > 0 && <div className="card__rebal">Rebalance</div>}
       <div className="card__foot">

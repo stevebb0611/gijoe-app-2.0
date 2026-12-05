@@ -11,7 +11,7 @@ import {
   InvDetailModal,
 } from './app-detail.jsx';
 import { VersionChip, VariantBadge, VariantBracket, VehicleTag, EditionTag, SetTag, SubGroupTag } from './fig-identity.jsx';
-import { formatYear, sectionOf, yearSlices } from './fig-identity.js';
+import { formatYear, yearSlices } from './fig-identity.js';
 import { BrandHome, VehiclesNavLink } from './line-ui.jsx';
 import { LINE } from '../../shared/line-profile.js';
 import { normalizeSearch } from './search-util.js';
@@ -54,7 +54,7 @@ function McRow({ ent, isOpen, onToggle, onOpen }) {
       <button className={"inv-row" + (isOpen ? " is-open" : "")} onClick={() => onToggle(fig.id)}>
         <span className="inv-thumb"></span>
         <span className="inv-name">
-          <b>{fig.name}<VersionChip version={fig.version} /><EditionTag context={fig.releaseContext} conventionKind={fig.conventionKind} /><SetTag sets={fig.sets} /><SubGroupTag subGroup={fig.subGroup} /><VariantBracket variants={fig._vars} owned={starredLetters} /><VehicleTag vehicle={fig.vehicle} inline /></b>
+          <b>{fig.name}<VersionChip version={fig.version} /><EditionTag context={fig.releaseContext} conventionKind={fig.conventionKind} /><SetTag sets={fig.sets} /><SubGroupTag subGroup={fig.subGroup} /><VariantBracket variants={fig._vars} owned={starredLetters} force={fig._narrowed} /><VehicleTag vehicle={fig.vehicle} inline /></b>
           <i>{fig.specialty}</i>
         </span>
         <FactionTag faction={fig.faction} mini />

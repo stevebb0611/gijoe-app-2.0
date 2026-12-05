@@ -32,8 +32,10 @@ export function VariantBadge({ letter, count, onClick, title, lg }) {
 // doesn't. Replaces the old "N variants" count text everywhere it appeared.
 // Static display only — VariantBadge's clickable single-letter mode (above)
 // remains the control for changing which variant a specific copy is pinned to.
-export function VariantBracket({ variants, owned, lg }) {
-  if (!variants || variants.length < 2) return null;
+// `force` shows a lone letter too — a year slice or convention row that narrows a
+// multi-variant figure down to one letter (e.g. Duke v1 1983 = A only).
+export function VariantBracket({ variants, owned, lg, force }) {
+  if (!variants || !variants.length || (variants.length < 2 && !force)) return null;
   return (
     <span className={"idvarbr" + (lg ? " idvarbr--lg" : "")}
           title={variants.length + " production variants — filled = in your collection"}>

@@ -32,7 +32,10 @@ function fvm(cf, edition = 'retail', slice = null) {
     sum = { ...full, copies, owned: copies.length, whole: copies.filter(c => c.whole).length,
       bestPct: copies.length ? Math.max(...copies.map(c => c.pct)) : 0 };
   }
-  const vars = slice ? (cf.variants || []).filter(v => slice.letters.has(v.letter)) : (cf.variants || []);
+  // A convention row limited to one letter (cf.convention.variant) shows just that letter.
+  const convLetter = edition === 'convention' && cf.convention && cf.convention.variant;
+  const vars = slice ? (cf.variants || []).filter(v => slice.letters.has(v.letter))
+    : convLetter ? (cf.variants || []).filter(v => v.letter === convLetter) : (cf.variants || []);
   const owned = sum ? sum.owned : 0;
   const bp = cf.blueprint || [];
   const agg = {};
@@ -54,6 +57,7 @@ function fvm(cf, edition = 'retail', slice = null) {
     masterNotes: cf.masterNotes || '',
     owned, acc, blueprint: bp,
     _cf: cf, _sum: sum, _edition: edition, _slice: slice, _vars: vars,
+    _narrowed: !!(slice || convLetter) && (cf.variants || []).length > 1,
   };
 }
 
