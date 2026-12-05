@@ -14,7 +14,7 @@ import {
   InvDetailModal,
 } from './app-detail.jsx';
 import { VersionChip, VariantBadge, VariantBracket, VehicleTag, EditionTag, SetTag, SubGroupTag } from './fig-identity.jsx';
-import { formatYear, SPECIAL_RELEASE_YEAR } from './fig-identity.js';
+import { formatYear, SPECIAL_RELEASE_YEAR, CONVENTION_SECTION, sectionOf, isSentinelYear } from './fig-identity.js';
 import { normalizeSearch } from './search-util.js';
 import { BrandHome, VehiclesNavLink } from './line-ui.jsx';
 import { LINE, factionByKey, facProps } from '../../shared/line-profile.js';
@@ -30,6 +30,15 @@ function useStore() {
 // sentence/Title case per FRONTEND_STANDARDS.md's "no ALL CAPS" rule.
 function titleCase(s) { return (s || '').toLowerCase().replace(/(^|[\s\-'.])\S/g, (c) => c.toUpperCase()); }
 
+// A figure can appear twice — its retail row under its year and, if it had a
+// convention release (migration 025), a convention-copies row under Convention.
+const rowKey = (fig) => fig.id + ':' + (fig._edition || 'retail');
+const isConvRow = (fig) => fig._edition === 'convention';
+// ＋ Add from a ghost row: a convention row presets CONV. (and its variant, if limited).
+const addFromRow = (fig, onAddInstance) => isConvRow(fig)
+  ? onAddInstance(fig.id, fig._cf.convention.variant || null, null, null, true)
+  : onAddInstance(fig.id, null);
+
 // ---------------------------------------------------------------------------
 // Roster row (list) + its inline instance accordion
 // ---------------------------------------------------------------------------
@@ -38,7 +47,7 @@ function Row({ fig, selId, openIds, onToggle, onOpen, onAddInstance }) {
   const ghost = fig.owned === 0;
   const multi = fig.owned > 1;       // aggregate vs per-copy stock-summary rendering
   const expandable = fig.owned > 0;  // any owned figure (single or multi) gets the accordion
-  const isOpen = openIds.has(fig.id);
+  const isOpen = openIds.has(rowKey(fig));
   const st = ghost ? null : figState(fig);
   const whole = st ? st.currentWhole : 0;
   const canRebalance = st && st.moves.length > 0;
@@ -55,10 +64,10 @@ function Row({ fig, selId, openIds, onToggle, onOpen, onAddInstance }) {
   return (
     <React.Fragment>
       <button className={"inv-row" + (ghost ? " is-ghost" : "") + (active && !expandable ? " is-active" : "") + (expandable && isOpen ? " is-open" : "")}
-              onClick={() => ghost ? onAddInstance(fig.id, null) : onToggle(fig.id)}>
+              onClick={() => ghost ? addFromRow(fig, onAddInstance) : onToggle(rowKey(fig))}>
         <span className="inv-thumb" data-tag={ghost ? "—" : ""}></span>
         <span className="inv-name">
-          <b>{fig.name}<VersionChip version={fig.version} /><EditionTag context={fig.releaseContext} conventionKind={fig.conventionKind} /><SetTag sets={fig.sets} /><SubGroupTag subGroup={fig.subGroup} /><VariantBracket variants={fig._cf.variants} owned={ownedLetters} /><VehicleTag vehicle={fig.vehicle} inline /></b>
+          <b>{fig.name}<VersionChip version={fig.version} /><EditionTag context={isConvRow(fig) ? 'convention' : fig.releaseContext} conventionKind={isConvRow(fig) ? null : fig.conventionKind} /><SetTag sets={fig.sets} /><SubGroupTag subGroup={fig.subGroup} /><VariantBracket variants={fig._cf.variants} owned={ownedLetters} /><VehicleTag vehicle={fig.vehicle} inline /></b>
           <i>{fig.specialty}</i>
         </span>
         <FactionTag faction={fig.faction} mini />
@@ -123,10 +132,10 @@ function GalleryCard({ fig, onOpen, onAddInstance }) {
   const copies = fig._sum ? fig._sum.copies : [];
   const ownedLetters = new Set(copies.map(c => c.variant).filter(Boolean));
   return (
-    <button className={"card inv-card" + (ghost ? " is-ghostcard" : "")} onClick={() => ghost ? onAddInstance(fig.id, null) : onOpen(fig.id, copies[0].id)}>
+    <button className={"card inv-card" + (ghost ? " is-ghostcard" : "")} onClick={() => ghost ? addFromRow(fig, onAddInstance) : onOpen(fig.id, copies[0].id)}>
       <div className="card__corner"><FactionTag faction={fig.faction} mini /></div>
       <PhotoSlot className="card__photo" src={fig.image} />
-      <div className="card__name">{fig.name}<VersionChip version={fig.version} /><EditionTag context={fig.releaseContext} conventionKind={fig.conventionKind} /><SetTag sets={fig.sets} /><SubGroupTag subGroup={fig.subGroup} /><VariantBracket variants={fig._cf.variants} owned={ownedLetters} /></div>
+      <div className="card__name">{fig.name}<VersionChip version={fig.version} /><EditionTag context={isConvRow(fig) ? 'convention' : fig.releaseContext} conventionKind={isConvRow(fig) ? null : fig.conventionKind} /><SetTag sets={fig.sets} /><SubGroupTag subGroup={fig.subGroup} /><VariantBracket variants={fig._cf.variants} owned={ownedLetters} /></div>
       <div className="card__var">{fig.specialty}</div>
       {!ghost && multi && st.moves.length > 0 && <div className="card__rebal">Rebalance</div>}
       <div className="card__foot">
@@ -174,12 +183,12 @@ function YearSection({ year, figs, view, open, onToggleYear, rowProps, sets = []
           <div className="ysec__body">
             {sets.map(s => <SetCard key={'set-' + s.setId} set={s} onOpen={onOpen} onAddInstance={onAddInstance} />)}
             {figs.length > 0 && <div className="inv-cols"><span></span><span>{LINE.labels.codeName}</span><span>{LINE.labels.team}</span><span>Owned</span><span>Stock</span><span>Missing</span><span></span></div>}
-            {figs.map(f => <Row key={f.id} fig={f} {...rowProps} />)}
+            {figs.map(f => <Row key={rowKey(f)} fig={f} {...rowProps} />)}
           </div>
         ) : (
           <div className="ysec__body">
             {sets.map(s => <SetCard key={'set-' + s.setId} set={s} onOpen={onOpen} onAddInstance={onAddInstance} />)}
-            <div className="inv-galgrid">{figs.map(f => <GalleryCard key={f.id} fig={f} onOpen={rowProps.onOpen} onAddInstance={onAddInstance} />)}</div>
+            <div className="inv-galgrid">{figs.map(f => <GalleryCard key={rowKey(f)} fig={f} onOpen={rowProps.onOpen} onAddInstance={onAddInstance} />)}</div>
           </div>
         )
       )}
@@ -214,7 +223,7 @@ const RELEASE_OPTS = ['Retail', 'Mail-in', 'Mail-order', 'Convention', 'Store ex
 // facet (its two <select> dropdowns) so that control stays a real 1982–1994
 // range; the block still renders as its own YearSection below since that
 // grouping reads straight off INV_CAT, independent of ALL_YEARS.
-const ALL_YEARS = [...new Set(INV_CAT.map(y => y.year))].filter(y => y !== SPECIAL_RELEASE_YEAR).sort((a, b) => a - b);
+const ALL_YEARS = [...new Set(INV_CAT.map(y => y.year))].filter(y => !isSentinelYear(y)).sort((a, b) => a - b);
 const YR_MIN = ALL_YEARS[0], YR_MAX = ALL_YEARS[ALL_YEARS.length - 1];
 
 // Special Release set cards, ordered by real-world release year (undated/custom
@@ -315,7 +324,7 @@ function InventoryView({ onAddFigure, onAddInstance, onNavigate }) {
   const toggleSet = (setter) => (key) => setter(s => { const n = new Set(s); n.has(key) ? n.delete(key) : n.add(key); return n; });
   const clearFacets = () => { setStatus('all'); setFacFactions(new Set()); setFacSubGroups(new Set()); setFacComplete(new Set()); setFacDupes(new Set()); setFacYrMin(YR_MIN); setFacYrMax(YR_MAX); };
 
-  const matchQ = (fig) => !q || [fig.name, fig.variant, fig.specialty, fig.version, fig.faction, fig.subGroup, formatYear(fig.year)].some(s => s && normalizeSearch(s).includes(q)) || fig.acc.some(a => normalizeSearch(a[0]).includes(q))
+  const matchQ = (fig) => !q || [fig.name, fig.variant, fig.specialty, fig.version, fig.faction, fig.subGroup, formatYear(fig.year), isConvRow(fig) ? 'Convention' : null].some(s => s && normalizeSearch(s).includes(q)) || fig.acc.some(a => normalizeSearch(a[0]).includes(q))
     || (fig._sum ? fig._sum.copies : []).some(c => c.loc && normalizeSearch(c.loc).includes(q)); // per-copy BIN / BOX LOCATION
   const passStatus = (fig) => {
     if (status === 'gaps') return isGap(fig);
@@ -339,11 +348,18 @@ function InventoryView({ onAddFigure, onAddInstance, onNavigate }) {
   };
 
   // Build view-models grouped by year (catalog roster; filtered to what shows)
+  // Sections: sectionOf() places each figure's retail row (series-15 convention
+  // figures → Convention, the rest of series 15 → Special Release); a figure with
+  // a convention release also gets a convention-copies row under Convention.
   const byYear = {};
-  INV_CAT.forEach(cf => { (byYear[cf.year] = byYear[cf.year] || []).push(cf); });
+  const place = (y, vm) => { (byYear[y] = byYear[y] || []).push(vm); };
+  INV_CAT.forEach(cf => {
+    place(sectionOf(cf), fvm(cf));
+    if (cf.convention) place(CONVENTION_SECTION, fvm(cf, 'convention'));
+  });
   const years = Object.keys(byYear).map(Number).sort((a, b) => yrAsc ? a - b : b - a);
   const sections = years.map(y => {
-    const figs = byYear[y].map(fvm).filter(f => matchQ(f) && passStatus(f) && passFacets(f)).sort((a, b) => a.name.localeCompare(b.name));
+    const figs = byYear[y].filter(f => matchQ(f) && passStatus(f) && passFacets(f)).sort((a, b) => a.name.localeCompare(b.name));
     return { year: y, figs };
   }).filter(s => s.figs.length > 0 || (s.year === SPECIAL_RELEASE_YEAR && !filtering && JoeData.ALL_SETS.size > 0));
 
@@ -499,7 +515,7 @@ function InventoryView({ onAddFigure, onAddInstance, onNavigate }) {
         ))}
       </main>
 
-      {sel && <InvDetailModal key={sel.catalogId} catalogId={sel.catalogId} instId={sel.instId} onClose={() => setSel(null)} onAddInstance={onAddInstance} />}
+      {sel && <InvDetailModal key={sel.catalogId + ':' + sel.instId} catalogId={sel.catalogId} instId={sel.instId} onClose={() => setSel(null)} onAddInstance={onAddInstance} />}
     </div>
   );
 }

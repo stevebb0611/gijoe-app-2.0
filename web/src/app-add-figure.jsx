@@ -7,7 +7,7 @@ import { DamageMap, GradeBadge, physicalGrade, paintGrade, dmEmpty } from './dam
 import { AccItem, binPullAvail } from './app-detail.jsx';
 import { AccessoryList, orderedBlueprint } from './accessory-groups.jsx';
 import { VersionChip, VariantBadge, VehicleTag, EditionTag, SetTag } from './fig-identity.jsx';
-import { formatYear, SPECIAL_RELEASE_YEAR } from './fig-identity.js';
+import { formatYear, SPECIAL_RELEASE_YEAR, CONVENTION_SECTION, sectionOf } from './fig-identity.js';
 import { normalizeSearch } from './search-util.js';
 import { FileCardRow, FileCardTell, FileCardColorInput, FileCardGrade } from './filecards.jsx';
 import { LINE, facProps } from '../../shared/line-profile.js';
@@ -18,7 +18,10 @@ const AF_CATALOG = JoeData.CAT || [];
 // this is a single-select filter, so one extra option is cheap and it was
 // previously only reachable via text search).
 const AF_YEARS = [...new Set(AF_CATALOG.map(f => f.year))].filter(y => y !== SPECIAL_RELEASE_YEAR).sort((a, b) => a - b);
-if (AF_CATALOG.some(f => f.year === SPECIAL_RELEASE_YEAR)) AF_YEARS.push(SPECIAL_RELEASE_YEAR);
+// Convention: series-15 convention figures + retail figures with a convention release.
+if (AF_CATALOG.some(f => sectionOf(f) === CONVENTION_SECTION || f.convention)) AF_YEARS.push(CONVENTION_SECTION);
+if (AF_CATALOG.some(f => sectionOf(f) === SPECIAL_RELEASE_YEAR)) AF_YEARS.push(SPECIAL_RELEASE_YEAR);
+const afInYear = (f, y) => y === CONVENTION_SECTION ? (sectionOf(f) === y || !!f.convention) : sectionOf(f) === y;
 
 const AF_STEPS = ["FIND", "DETAILS", "CONDITION", "FINALIZE"];
 
@@ -68,7 +71,7 @@ function AddFigureOverlay({ onClose, presetCatalogId = null, presetVariant = nul
   const multi = fig && !single;
   const chosen = multi ? fig.variants.find(v => v.letter === selVar) : null;
   const variantKey = single ? '' : (selVar || '');
-  const ownedHere = fig ? JoeData.ownedCount(fig.id, variantKey) : 0;
+  const ownedHere = fig ? JoeData.ownedCount(fig.id, variantKey, conv ? 'convention' : 'retail') : 0;
   const isNew = !!fig && ownedHere === 0;
   const varTell = chosen ? chosen.tell : null;
   const convOffer = !!fig && !!fig.convention && (!fig.convention.variant || fig.convention.variant === variantKey);
@@ -104,7 +107,7 @@ function AddFigureOverlay({ onClose, presetCatalogId = null, presetVariant = nul
   // Same-name ties (any figure with 2+ catalog rows — v1/v2/v3, convention re-runs,
   // etc.; ~120 code names have this) fall back to year (SPECIAL_RELEASE_YEAR=9999
   // already sorts convention/mail-in last) then ver, instead of arbitrary catalog id.
-  const allResults = AF_CATALOG.filter(f => (!yearF || f.year === +yearF) && (!q || [f.name, f.role, formatYear(f.year), f.faction]
+  const allResults = AF_CATALOG.filter(f => (!yearF || afInYear(f, +yearF)) && (!q || [f.name, f.role, formatYear(sectionOf(f)), f.faction]
     .concat(f.variants.map(v => v.tell)).some(s => s && normalizeSearch(s).includes(q))))
     .sort((a, b) => nameRank(a) - nameRank(b) || a.name.localeCompare(b.name) || a.year - b.year || (parseFloat(a.ver) || 0) - (parseFloat(b.ver) || 0));
   const hasFilter = !!q || !!yearF;
@@ -278,7 +281,7 @@ function AddFigureOverlay({ onClose, presetCatalogId = null, presetVariant = nul
               {hasFilter && <div className="af-resmeta">{allResults.length} match{allResults.length !== 1 ? "es" : ""}{allResults.length > results.length ? ` · showing first ${results.length}` : ""}</div>}
               <div className="af-results">
                 {results.map(f => {
-                  const own = JoeData.ownedCount(f.id);
+                  const own = JoeData.ownedCount(f.id, null, 'all');
                   // always lead with the version — role/variant-count alone isn't enough to
                   // tell apart same-name/same-year rows like Grunt v1.5 vs v2 (both "Infantry")
                   const sub = [f.ver ? "v" + f.ver : null, isSingle(f) ? f.role : f.variants.length + " variants"].filter(Boolean).join(" · ");
@@ -286,7 +289,7 @@ function AddFigureOverlay({ onClose, presetCatalogId = null, presetVariant = nul
                   <React.Fragment key={f.id}>
                   <button className={"af-res" + (f.id === selId ? " is-sel" : "")} onClick={() => setSelId(f.id)}>
                     <span className="af-res__thumb"></span>
-                    <span className="af-res__name"><b>{f.name}</b><i>{sub} · {formatYear(f.year)}</i><EditionTag context={f.releaseContext} /><SetTag sets={f.sets} />{f.vehicle && <span className="idveh" title={"Vehicle driver — packaged with the " + f.vehicle}><b>VEHICLE</b> {f.vehicle}</span>}</span>
+                    <span className="af-res__name"><b>{f.name}</b><i>{sub} · {formatYear(sectionOf(f))}</i><EditionTag context={f.releaseContext} /><SetTag sets={f.sets} />{f.vehicle && <span className="idveh" title={"Vehicle driver — packaged with the " + f.vehicle}><b>VEHICLE</b> {f.vehicle}</span>}</span>
                     <span className={facProps(f.faction, "wf-fac").className + " wf-fac--mini"} style={facProps(f.faction, "wf-fac").style}>{f.faction}</span>
                     <span className="af-res__own">{own === 0 ? "not owned" : "owned ×" + own}</span>
                     <span className="af-res__pick">{f.id === selId ? "● selected" : "select ›"}</span>
@@ -325,7 +328,7 @@ function AddFigureOverlay({ onClose, presetCatalogId = null, presetVariant = nul
                         <span className="af-var__radio"></span>
                         <span className="af-var__lab">v{fig.ver} · {v.letter || "—"}</span>
                         <span className="af-var__tell">{[v.year, v.tell || "no distinguishing notes"].filter(Boolean).join(" · ")}</span>
-                        <span className="af-var__own">{JoeData.ownedCount(fig.id, v.letter) === 0 ? "not owned" : "×" + JoeData.ownedCount(fig.id, v.letter)}</span>
+                        <span className="af-var__own">{JoeData.ownedCount(fig.id, v.letter, conv ? 'convention' : 'retail') === 0 ? "not owned" : "×" + JoeData.ownedCount(fig.id, v.letter, conv ? 'convention' : 'retail')}</span>
                       </button>
                     ))}
                   </div>

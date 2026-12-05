@@ -11,7 +11,7 @@ import {
   InvDetailModal,
 } from './app-detail.jsx';
 import { VersionChip, VariantBadge, VariantBracket, VehicleTag, EditionTag, SetTag, SubGroupTag } from './fig-identity.jsx';
-import { formatYear } from './fig-identity.js';
+import { formatYear, sectionOf } from './fig-identity.js';
 import { BrandHome, VehiclesNavLink } from './line-ui.jsx';
 import { LINE } from '../../shared/line-profile.js';
 import { normalizeSearch } from './search-util.js';
@@ -135,7 +135,8 @@ function MasterCollectionView({ onNavigate, onAddInstance }) {
   // One entry per figure with >=1 starred instance, carrying ONLY the
   // starred copies plus per-variant target/progress context (target
   // defaults to 1 everywhere — see migrations/009_master_collection.sql).
-  const entries = INV_CAT.map(fvm)
+  // 'all': a starred convention copy still counts toward its figure's target.
+  const entries = INV_CAT.map((cf) => fvm(cf, 'all'))
     .filter(matchQ)
     .map((fig) => {
       const allCopies = fig._sum ? fig._sum.copies : [];

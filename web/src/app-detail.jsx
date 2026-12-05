@@ -29,7 +29,7 @@ function fvm(cf, edition = 'retail') {
   // acc = [name, required, owned-capped-at-required] (the best achievable copy)
   const acc = bp.map(([n, q]) => [n, q, Math.min(agg[n] || 0, q)]);
   return {
-    id: cf.id, name: cf.name, year: cf.year, faction: cf.faction, subGroup: cf.subGroup || null,
+    id: cf.id, name: cf.name, year: sectionOf(cf), faction: cf.faction, subGroup: cf.subGroup || null,
     version: cf.ver ? 'v' + cf.ver : '',
     fullName: cf.fullName || null,
     variants: (cf.variants || []).length,

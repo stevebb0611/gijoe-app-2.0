@@ -10,7 +10,7 @@ import { JoeStore, JoeData } from './store.js';
 import { figState, applyRebalance, swapSuggestions, applySwaps, DmgPopover, CompRing, InvDetailModal } from './app-detail.jsx';
 import { AccSwatch } from './acc-colors.jsx';
 import { VersionChip } from './fig-identity.jsx';
-import { figIdentityText, formatYear } from './fig-identity.js';
+import { figIdentityText, formatYear, sectionOf, CONVENTION_SECTION } from './fig-identity.js';
 import { normalizeSearch } from './search-util.js';
 import { BrandHome, VehiclesNavLink } from './line-ui.jsx';
 import { LINE } from '../../shared/line-profile.js';
@@ -52,8 +52,10 @@ function buildNeeds() {
   ownedIds.forEach(id => {
     const cf = JoeData.CAT_BY_ID.get(id); if (!cf) return;
     const bp = cf.blueprint || []; if (!bp.length) return;
-    const sum = JoeData.figureSummary(id); if (!sum) return;
-    const fig = figLabel(cf);
+    // Per edition, so "No. N" matches the Figures page (convention copies are
+    // numbered in their own list, migration 025).
+    JoeData.editionSummaries(id).forEach(sum => {
+    const fig = figLabel(cf) + (sum.edition === 'convention' ? ' · Conv.' : '');
     sum.copies.forEach(c => {
       if (c.moc) return; // sealed — accessories aren't tracked individually, never a pull target
       // A copy only "needs" what its own production variant actually calls
@@ -72,6 +74,7 @@ function buildNeeds() {
           });
         }
       });
+    });
     });
   });
   return needs;
@@ -395,7 +398,7 @@ function RebalanceModal({ figs, onClose }) {
                           <span key={i} className="rebal-move">Move <b>{m.qty > 1 ? m.qty + "× " : ""}{m.part}</b> from <b>No. {m.from}</b> → <b>No. {m.to}</b></span>
                         ))}
                   </div>
-                  <button className="rebal-fig__act" onClick={() => isSwap ? applySwaps(r.id) : applyRebalance(r.id, r.mode)}>{isSwap ? "APPLY SWAP" : "APPLY MOVES"}</button>
+                  <button className="rebal-fig__act" onClick={() => isSwap ? applySwaps(r.id, r.edition) : applyRebalance(r.id, r.mode, r.edition)}>{isSwap ? "APPLY SWAP" : "APPLY MOVES"}</button>
                 </div>
                 );
               })}
@@ -490,7 +493,7 @@ function buildSections(items, mode) {
     const ids = [...new Set(map.get(k).flatMap(({ e }) => e.homeFigureIds || []))];
     const figs = ids.map(id => {
       const cf = JoeData.CAT_BY_ID.get(id);
-      return { id, year: cf ? cf.year : null, ver: cf ? cf.ver : null, owned: JoeData.ownedCount(id) > 0 };
+      return { id, year: cf ? cf.year : null, ver: cf ? cf.ver : null, owned: JoeData.ownedCount(id, null, 'all') > 0 };
     }).sort((a, b) => (a.year || 0) - (b.year || 0) || (a.ver || 0) - (b.ver || 0));
     // Two versions released the same year would read "1985 / 1985" — add the version to tell them apart.
     const dupYear = (f) => figs.filter(g => g.year === f.year).length > 1;
@@ -514,7 +517,7 @@ function buildHoseBalance() {
   ownedIds.forEach(id => {
     const cf = JoeData.CAT_BY_ID.get(id); if (!cf) return;
     const bp = cf.blueprint || []; if (!bp.length) return;
-    const sum = JoeData.figureSummary(id); if (!sum) return;
+    const sum = JoeData.figureSummary(id, 'all'); if (!sum) return; // tallies only, every copy
     const rows = new Map(); // hose code -> row for this figure
     sum.copies.forEach(c => {
       if (c.moc) return;
@@ -605,24 +608,31 @@ function PartsBin({ onNavigate, onAddInstance }) {
   // this can't just be folded into figState()'s priority order.
   const rebalFigs = React.useMemo(() => {
     const ownedIds = [...new Set(store.instances.map(i => i.catalogId))];
-    const moveFigs = ownedIds.map(id => {
-      const cf = JoeData.CAT_BY_ID.get(id); if (!cf) return null;
-      const st = figState({ id, _cf: cf });
-      const whole = !!(st.moves && st.moves.length);
-      const partial = !whole && !!(st.partial && st.partial.moves.length);
-      if (!whole && !partial) return null;
-      return { key: id, id, name: cf.name, specialty: cf.role || null, version: 'v' + cf.ver, year: cf.year, st, mode: whole ? 'whole' : 'partial' };
+    // Retail and convention copies are separate lists (migration 025) — each
+    // edition rebalances on its own, labelled with its own section.
+    const yearOf = (cf, edition) => edition === 'convention' ? CONVENTION_SECTION : sectionOf(cf);
+    const moveFigs = ownedIds.flatMap(id => {
+      const cf = JoeData.CAT_BY_ID.get(id); if (!cf) return [];
+      return JoeData.editionSummaries(id).map(sum => {
+        const st = figState({ id, _cf: cf, _edition: sum.edition, _sum: sum });
+        const whole = !!(st.moves && st.moves.length);
+        const partial = !whole && !!(st.partial && st.partial.moves.length);
+        if (!whole && !partial) return null;
+        return { key: id + ':' + sum.edition, id, edition: sum.edition, name: cf.name, specialty: cf.role || null, version: 'v' + cf.ver, year: yearOf(cf, sum.edition), st, mode: whole ? 'whole' : 'partial' };
+      });
     }).filter(Boolean);
 
     const swapsByFig = new Map();
     swapSuggestions().forEach(s => {
-      if (!swapsByFig.has(s.catalogId)) swapsByFig.set(s.catalogId, []);
-      swapsByFig.get(s.catalogId).push(s);
+      const k = s.catalogId + ':' + s.edition;
+      if (!swapsByFig.has(k)) swapsByFig.set(k, []);
+      swapsByFig.get(k).push(s);
     });
-    const swapFigs = [...swapsByFig.entries()].map(([id, moves]) => {
+    const swapFigs = [...swapsByFig.values()].map((moves) => {
+      const { catalogId: id, edition } = moves[0];
       const cf = JoeData.CAT_BY_ID.get(id); if (!cf) return null;
-      const sum = JoeData.figureSummary(id);
-      return { key: id + '-swap', id, name: cf.name, specialty: cf.role || null, version: 'v' + cf.ver, year: cf.year, mode: 'swap', swapMoves: moves, owned: sum ? sum.owned : 0 };
+      const sum = JoeData.figureSummary(id, edition);
+      return { key: id + ':' + edition + '-swap', id, edition, name: cf.name, specialty: cf.role || null, version: 'v' + cf.ver, year: yearOf(cf, edition), mode: 'swap', swapMoves: moves, owned: sum ? sum.owned : 0 };
     }).filter(Boolean);
 
     return [...moveFigs, ...swapFigs];
