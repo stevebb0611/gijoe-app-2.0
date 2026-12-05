@@ -4,7 +4,7 @@
 //
 // 1. Per-variant release years (variant_lookup.year):
 //      Duke v1 (F057)           A 1983 · B C D E 1984
-//      Steel Brigade v1 (F224)  A 1987 · B C 1988 · D.1 D.2 E 1989
+//      Steel Brigade v1 (F224)  A 1987 · B C 1988 · D E 1989 (D was D.1/D.2)
 // 2. Duke v1's American Flag decal (A0044) shipped only with variant A — scope its
 //    figure_accessories row to v1 A (variant_id mechanism, ACCESSORY_GROUPS.md) so
 //    B-E copies stop owing it. No B-E copy had the decal recorded as owned.
@@ -12,7 +12,7 @@ import db from '../db.js';
 
 const YEARS = {
   F057: { A: 1983, B: 1984, C: 1984, D: 1984, E: 1984 },
-  F224: { A: 1987, B: 1988, C: 1988, 'D.1': 1989, 'D.2': 1989, E: 1989 },
+  F224: { A: 1987, B: 1988, C: 1988, D: 1989, E: 1989 },  // D.1+D.2 merged → D (merge-steel-brigade-v1-d.mjs)
 };
 
 const figId = (code) => {

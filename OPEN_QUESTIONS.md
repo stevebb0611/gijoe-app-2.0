@@ -143,9 +143,6 @@ Full plan in `PLANNING.md` (owner-confirmed scope, August 2026): route scarce bi
 ### Q26. One accessory shared across a set's figures — reverted, needs redesign
 Case: 1985 Tomax & Xamot's Sky Hook + String; 1986 Mission Brazil's Cassette Tape. A figure-wide `shared_pool` flag was built and **reverted 2026-07-25** because it broadcast ownership to every owned copy of the figure (5 Tomax copies all showed the one hook). The next attempt should scope sharing to a specific group of instances through Figure Sets (`instances.set_id`, `FIGURE_SETS.md`), not to the catalog figure.
 
-### Q27. Variant letters spanning release years — waiting on owner data
-Steel Brigade v1 (A/B/C/D.1/D.2/E) and Duke v1 have letters from different release years. `variant_lookup` has no year/wave column. Add one when the owner has the mapping; until then, don't assume letter order is chronological.
-
 ### Q28. Polly Claw (A0201) — intentionally unlinked, deletion floated
 The claw is molded onto Polly (A0200), so a broken claw is damage on Polly, not a missing accessory. Unlinked from Shipwreck v1 by `server/one-off/fix-shipwreck-v1-polly-claw.mjs`; the `accessories` row is left orphaned. The root CSVs still link F135/A0201, so a reseed would re-link it. Owner has floated deleting A0201 outright — not decided.
 
@@ -153,7 +150,7 @@ The claw is molded onto Polly (A0200), so a broken claw is damage on Polly, not 
 Showing `instances.id` next to "No. N" was ruled out for this owner (copies aren't physically labeled, so the number connects to nothing). Revisit only for collectors who label copies at intake, e.g. if multi-user lands.
 
 ### Q30. Country of origin × production variant — no data link yet
-`figure_coo` is per figure (54 figures, each with exactly 2 countries), so the schema can't say "variant A was made in Hong Kong". Checked 2026-10-31: only **Keel-Haul v1** has both COO data (China/Hong Kong) and variants (A painted collar stars / B unpainted), with nothing tying a letter to a country and no owned copies. **Eels v1 B**'s variant tell is "no country stamp", but Eels has no `figure_coo` row. If a variant↔country link turns up, it needs a `variant_id` on `figure_coo` (or a COO column on `variant_lookup`). Owner hasn't asked for that yet.
+`figure_coo` is per figure (54 figures, each with exactly 2 countries), so the schema can't say "variant A was made in Hong Kong". Checked 2026-10-31: only **Keel-Haul v1** has both COO data (China/Hong Kong) and variants (A painted collar stars / B unpainted), with nothing tying a letter to a country and no owned copies. **Eels v1 B**'s variant tell is "no country stamp", but Eels has no `figure_coo` row. **Steel Brigade v1 D** (2026-12-04) is the second case: D.1/D.2 were merged into one D because the only difference was China vs Hong Kong COO. `figure_coo` now lists both for the whole figure (so the picker also shows on A–C/E), and the one owned D copy's COO is blank until the owner checks it. If a variant↔country link turns up, it needs a `variant_id` on `figure_coo` (or a COO column on `variant_lookup`). Owner hasn't asked for that yet.
 
 ### F4. Explanation/help text — ongoing effort
 Standing rule, not a one-time fix: strip in-app "explanation/help text" wherever it appears, across every screen. Keep checking against this when adding new UI. (The October 2026 sweep closed 2026-10-30 after three rounds. Kept by owner decision: the damage-map prompt, "Grades update live from the map…", the Add Figure search prompt, the empty-collection screen, and destructive-confirm consequence text.)
@@ -189,6 +186,7 @@ Kept so existing `Q#`/`F#` citations elsewhere in the repo keep resolving to som
 - **Q17d.** catalog-data.js → DB sync resolved — `server/catalog.js` computes the catalog live from the DB on every request; the root `catalog-data.js`/`wf-data.jsx`/`add-figure-catalog.js` are historical, not read by the live app.
 - **Q20.** TablePlus/live-server concurrent-write bug fixed July 2026 — switched `gijoe_collection.db` to WAL journal mode (`server/db.js`) so TablePlus and the running server can read/write concurrently without lock contention.
 - **Q22.** Master Collection starred-row layout fixed August 2026 — new scoped `.mc-inst` row layout (flex, not the Figures page's shared 5-column grid) to remove dead space next to the stock bar. See `MASTER_COLLECTION.md`.
+- **Q27.** Variant letters spanning release years resolved 2026-12-04 — `variant_lookup.year` (migration 024): Duke v1 A 1983 / B–E 1984; Steel Brigade v1 A 1987 / B–C 1988 / D–E 1989. Duke v1 decal now A-only (`ACCESSORY_GROUPS.md`). Steel Brigade D.1/D.2 merged into D (COO-only difference — see Q30). Scripts: `server/one-off/set-variant-years-q27.mjs`, `merge-steel-brigade-v1-d.mjs`.
 
 ### F — build/issues track (the owner's running log while using the app)
 - **F1.** Figure misdata (Airborne F045/F046, Grunt/Grand Slam v1.5-v2 pilot details) fixed.
