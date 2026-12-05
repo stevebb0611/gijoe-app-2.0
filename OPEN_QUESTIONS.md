@@ -143,9 +143,6 @@ Full plan in `PLANNING.md` (owner-confirmed scope, August 2026): route scarce bi
 ### Q26. One accessory shared across a set's figures — reverted, needs redesign
 Case: 1985 Tomax & Xamot's Sky Hook + String; 1986 Mission Brazil's Cassette Tape. A figure-wide `shared_pool` flag was built and **reverted 2026-07-25** because it broadcast ownership to every owned copy of the figure (5 Tomax copies all showed the one hook). The next attempt should scope sharing to a specific group of instances through Figure Sets (`instances.set_id`, `FIGURE_SETS.md`), not to the catalog figure.
 
-### Q28. Polly Claw (A0201) — intentionally unlinked, deletion floated
-The claw is molded onto Polly (A0200), so a broken claw is damage on Polly, not a missing accessory. Unlinked from Shipwreck v1 by `server/one-off/fix-shipwreck-v1-polly-claw.mjs`; the `accessories` row is left orphaned. The root CSVs still link F135/A0201, so a reseed would re-link it. Owner has floated deleting A0201 outright — not decided.
-
 ### Q29. Instance ID on the detail modal — deferred
 Showing `instances.id` next to "No. N" was ruled out for this owner (copies aren't physically labeled, so the number connects to nothing). Revisit only for collectors who label copies at intake, e.g. if multi-user lands.
 
@@ -187,6 +184,7 @@ Kept so existing `Q#`/`F#` citations elsewhere in the repo keep resolving to som
 - **Q20.** TablePlus/live-server concurrent-write bug fixed July 2026 — switched `gijoe_collection.db` to WAL journal mode (`server/db.js`) so TablePlus and the running server can read/write concurrently without lock contention.
 - **Q22.** Master Collection starred-row layout fixed August 2026 — new scoped `.mc-inst` row layout (flex, not the Figures page's shared 5-column grid) to remove dead space next to the stock bar. See `MASTER_COLLECTION.md`.
 - **Q27.** Variant letters spanning release years resolved 2026-12-04 — `variant_lookup.year` (migration 024): Duke v1 A 1983 / B–E 1984; Steel Brigade v1 A 1987 / B–C 1988 / D–E 1989. Duke v1 decal now A-only (`ACCESSORY_GROUPS.md`). Steel Brigade D.1/D.2 merged into D (COO-only difference — see Q30). Scripts: `server/one-off/set-variant-years-q27.mjs`, `merge-steel-brigade-v1-d.mjs`.
+- **Q28.** Polly Claw (A0201) deleted 2026-12-04 — molded onto Polly (A0200), so a missing claw is a broken Polly, recorded as damage on the Polly unit. Unlinked from Shipwreck v1 2026-08-09 (`server/one-off/fix-shipwreck-v1-polly-claw.mjs`), row deleted by `server/one-off/delete-polly-claw-a0201.mjs`; also removed from the root seed CSVs so a reseed won't recreate it.
 
 ### F — build/issues track (the owner's running log while using the app)
 - **F1.** Figure misdata (Airborne F045/F046, Grunt/Grand Slam v1.5-v2 pilot details) fixed.
