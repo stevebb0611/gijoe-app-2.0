@@ -38,7 +38,8 @@ Tune the two new hues to match the field-manual palette's chroma/lightness; vary
 > (`web/src/app-inventory.jsx`) still groups strictly by calendar **year**, exactly as the
 > original prototype did — `series_id` only powers the sentinel-year
 > formatting (`SPECIAL_RELEASE_YEAR` / `formatYear()` in `fig-identity.js`, so 1993 Jinx sorts
-> into "Special Release" instead of literal year 9999) and is not yet a grouping axis, a group-by
+> into a sentinel heading instead of literal year 9999 — since 2026-12-04 `sectionOf()` splits that
+> bucket into "Convention" and "Special Release" (multi-pack sets)) and is not yet a grouping axis, a group-by
 > switch, a filter, or a tag anywhere in the app. Series 1 (1982) and Series 1.5/2 (both
 > 1983) are still merged under one "1983" year header today, which is exactly the case this
 > doc's "Series > Year" argument was written to fix. Treat "Default grouping = Series" (the

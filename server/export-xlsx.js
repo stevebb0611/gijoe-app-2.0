@@ -101,7 +101,9 @@ function buildFiguresSheet(wb, catalog, instancesByFigure) {
     // Each copy only owes accessories scoped to its own production variant
     // (e.g. Blocker's v1 B-only Visor) — see bpForVariant + ACCESSORY_GROUPS.md
     // "variant_id".
-    const wholeCount = insts.filter((inst) => inst.moc || instWhole(bpForVariant(bp, inst.variant, inst.splits, inst.convention), inst.acc || {})).length;
+    // Convention copies (migration 025) aren't part of the retail collection — they
+    // never make the figure's status 'complete'.
+    const wholeCount = insts.filter((inst) => !inst.convention && (inst.moc || instWhole(bpForVariant(bp, inst.variant, inst.splits, inst.convention), inst.acc || {}))).length;
     const status = insts.length === 0 ? 'unowned' : (wholeCount > 0 ? 'complete' : 'incomplete');
 
     const cooVals = [...new Set(insts.map((i) => i.coo).filter(Boolean))];

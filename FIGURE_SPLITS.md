@@ -135,7 +135,15 @@ the copy itself gets a **Convention** checkbox next to MOC (detail-modal header 
   Parts Bin needs, Hose Balance, Excel export) follows. The ⚖ rebalance pool leaves
   retail-only rows out once any copy of the figure is a convention copy, and
   `moveInstanceAccessory` refuses to move a retail-only part onto one.
-- The copy stays under the retail figure: same year section, same Master Collection target.
+- **Counting (2026-12-04): a convention copy is not part of the 1982–1994 retail collection.**
+  It leaves its year row for the **Convention** section (alongside the series-15 convention
+  figures; Special Release is now multi-pack sets only), with its own No. numbering and
+  completeness. `figureSummary(id, edition)` (`web/src/store.js`) splits copies into
+  `'retail'` / `'convention'` / `'all'`. Excluded from Unique Figures, Complete, year
+  Figures/Complete meters, Collection Gaps and the variant bracket; still counted in Total
+  Figures (physical copies) and toward the figure's Master Collection target. Each edition
+  rebalances only among itself. Ticking CONV. in the detail modal carries the window to the
+  other edition; ＋ from a Convention row opens Add Figure with CONV. preset.
 
 | Figure | Convention | Retail-only (not owed by a convention copy) |
 |---|---|---|

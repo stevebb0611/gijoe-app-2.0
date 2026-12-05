@@ -31,6 +31,12 @@ heading was renamed from the literal string **"Convention"** to **"Special Relea
 figures sitting in it — the per-figure `EditionTag` badge (CONVENTION / MAIL-IN /
 MAIL-ORDER) is what actually disambiguates within the section.
 
+**Split again 2026-12-04:** series-15 figures tagged `convention` now show under their own
+**Convention** heading (display-only sentinel `CONVENTION_SECTION = 9998`, mapped by
+`sectionOf()` in `fig-identity.js`), together with convention copies of retail figures
+(`FIGURE_SPLITS.md` "Convention checkbox"). **Special Release** is now the multi-pack set cards
+plus whatever non-convention series-15 rows remain (today: the mail-order Snow Serpent).
+
 ## Not the same thing as retailer-exclusive notations
 
 Two other "special release model" patterns turned up while auditing this — neither belongs

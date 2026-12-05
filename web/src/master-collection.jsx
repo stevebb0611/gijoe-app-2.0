@@ -308,7 +308,7 @@ function MasterCollectionView({ onNavigate, onAddInstance }) {
         )}
       </main>
 
-      {sel && <InvDetailModal key={sel.catalogId} catalogId={sel.catalogId} instId={sel.instId} onClose={() => setSel(null)} onAddInstance={onAddInstance} />}
+      {sel && <InvDetailModal key={sel.catalogId + ':' + sel.instId} catalogId={sel.catalogId} instId={sel.instId} onClose={() => setSel(null)} onAddInstance={onAddInstance} />}
     </div>
   );
 }
