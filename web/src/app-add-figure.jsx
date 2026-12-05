@@ -37,7 +37,7 @@ function AfStepper({ step, setStep, maxReached, lockFirst }) {
 
 function isSingle(fig) { return fig && fig.variants.length === 1 && !fig.variants[0].letter; }
 
-function AddFigureOverlay({ onClose, presetCatalogId = null, presetVariant = null, presetAcc = null, presetSetId = null }) {
+function AddFigureOverlay({ onClose, presetCatalogId = null, presetVariant = null, presetAcc = null, presetSetId = null, presetConvention = false }) {
   const preset = presetCatalogId != null;            // launched from a figure's + (add a copy) — lock to that figure, skip FIND
   const [step, setStep] = React.useState(preset ? 1 : 0);
   const [maxReached, setMax] = React.useState(preset ? 1 : 0);
@@ -82,7 +82,7 @@ function AddFigureOverlay({ onClose, presetCatalogId = null, presetVariant = nul
     if (!fig) return;
     setSelVar(isSingle(fig) ? '' : (presetVariant && fig.id === presetCatalogId ? presetVariant : fig.variants[0].letter));
     setOwnedAcc(presetAcc && fig.id === presetCatalogId ? presetAcc : {}); setPulled({});
-    setMoc(false); setConv(false); setFilecard({ onFile: false, fileCardId: null, color: '', grade: null, cut: null }); setDmg(dmEmpty(fig.body === 'female' ? 'female' : 'male')); setCoo(''); setAccDamage({}); setAccDamageNotes({});
+    setMoc(false); setConv(!!presetConvention && fig.id === presetCatalogId); setFilecard({ onFile: false, fileCardId: null, color: '', grade: null, cut: null }); setDmg(dmEmpty(fig.body === 'female' ? 'female' : 'male')); setCoo(''); setAccDamage({}); setAccDamageNotes({});
     setSetId(presetSetId && fig.id === presetCatalogId ? presetSetId : null);
   }, [selId]);
 

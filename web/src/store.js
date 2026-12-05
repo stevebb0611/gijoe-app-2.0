@@ -91,13 +91,18 @@ function gradeOf(inst) {
 
 // ---- derived views ----
 function instancesOf(catalogId) { return state.instances.filter(i => i.catalogId === catalogId); }
-function ownedCount(catalogId, variant) {
-  return state.instances.filter(i => i.catalogId === catalogId && (variant == null || i.variant === variant)).length;
+// Edition (migration 025): a copy with the Convention box ticked sits outside the
+// 1982-1994 retail collection — its own Convention section, own No. numbering,
+// own completeness. 'retail' (default) | 'convention' | 'all'.
+const EDITIONS = ['retail', 'convention'];
+const inEdition = (i, edition) => edition === 'all' || !!i.convention === (edition === 'convention');
+function ownedCount(catalogId, variant, edition = 'retail') {
+  return state.instances.filter(i => i.catalogId === catalogId && (variant == null || i.variant === variant) && inEdition(i, edition)).length;
 }
-// per-figure summary used by the inventory rows
-function figureSummary(catalogId) {
+// per-figure summary used by the inventory rows — one edition's copies only
+function figureSummary(catalogId, edition = 'retail') {
   const fig = CAT_BY_ID.get(catalogId); if (!fig) return null;
-  const insts = instancesOf(catalogId);
+  const insts = instancesOf(catalogId).filter(i => inEdition(i, edition));
   const bp = fig.blueprint || [];
   const copies = insts.map(i => {
     const acc = i.acc || {}, moc = !!i.moc;
@@ -136,10 +141,18 @@ function figureSummary(catalogId) {
   ordered.forEach((c, idx) => { c.no = idx + 1; });
   const whole = ordered.filter(c => c.whole).length;
   const bestPct = copies.length ? Math.max(...copies.map(c => c.pct)) : 0;
-  return { fig, owned: ordered.length, whole, copies: ordered, bestPct, req: bpReq(bp) };
+  return { fig, edition, owned: ordered.length, whole, copies: ordered, bestPct, req: bpReq(bp) };
 }
+// Summaries for each edition that has copies — for whole-collection walks (Parts
+// Bin needs, Hose Balance, swaps) that print "No. N", so numbering matches the
+// Figures page's per-edition lists.
+function editionSummaries(catalogId) {
+  return EDITIONS.map(ed => figureSummary(catalogId, ed)).filter(s => s && s.copies.length);
+}
+// Unique/Complete are retail-only (convention copies aren't part of the 1982-1994
+// collection); instances stays the physical count of every copy on the shelf.
 function totals() {
-  const owned = new Set(state.instances.map(i => i.catalogId));
+  const owned = new Set(state.instances.filter(i => !i.convention).map(i => i.catalogId));
   let complete = 0;
   owned.forEach(id => { const s = figureSummary(id); if (s && s.whole > 0) complete++; });
   return { unique: owned.size, instances: state.instances.length, complete };
@@ -360,4 +373,4 @@ export const JoeStore = {
       return false;
     },
   };
-export const JoeData = { CAT, CAT_BY_ID, ACC, ACC_BY_ID, bpReq, instOwn, instPct, instWhole, accDamagePct, clusterBlueprint, bpForVariant, groupLabel, optLabel, instancesOf, ownedCount, figureSummary, totals, masterTotals, setProgress, setSlots, ALL_SETS };
+export const JoeData = { CAT, CAT_BY_ID, ACC, ACC_BY_ID, bpReq, instOwn, instPct, instWhole, accDamagePct, clusterBlueprint, bpForVariant, groupLabel, optLabel, instancesOf, ownedCount, figureSummary, editionSummaries, totals, masterTotals, setProgress, setSlots, ALL_SETS };

@@ -9,7 +9,7 @@ import { physicalGrade, paintGrade, dmEmpty, DamageMap, GradeBadge } from './dam
 import { AccessoryList, orderedBlueprint } from './accessory-groups.jsx';
 import { AccSwatch } from './acc-colors.jsx';
 import { VersionChip, VariantBadge, EditionTag, SetTag, SubGroupTag } from './fig-identity.jsx';
-import { formatYear } from './fig-identity.js';
+import { formatYear, sectionOf, CONVENTION_SECTION } from './fig-identity.js';
 import { FileCardRow, FileCardTell, FileCardColorInput, FileCardGrade } from './filecards.jsx';
 import { LINE, factionByKey, facProps } from '../../shared/line-profile.js';
 
@@ -20,8 +20,8 @@ const INV_CAT_BY_ID = new Map(INV_CAT.map(f => [f.id, f]));
 // View-model: merge a catalog entry with its current ownership.
 // Exposes the fields the rich row/card/modal components read.
 // ---------------------------------------------------------------------------
-function fvm(cf) {
-  const sum = JoeData.figureSummary(cf.id);
+function fvm(cf, edition = 'retail') {
+  const sum = JoeData.figureSummary(cf.id, edition);
   const owned = sum ? sum.owned : 0;
   const bp = cf.blueprint || [];
   const agg = {};
@@ -42,7 +42,7 @@ function fvm(cf) {
     conventionKind: cf.conventionKind || null,
     masterNotes: cf.masterNotes || '',
     owned, acc, blueprint: bp,
-    _cf: cf, _sum: sum,
+    _cf: cf, _sum: sum, _edition: edition,
   };
 }
 
@@ -166,7 +166,8 @@ function diffMoves(names, copies, target) {
   return moves;
 }
 function figState(fig) {
-  const sum = fig._sum || JoeData.figureSummary(fig.id);
+  const edition = fig._edition || 'retail';
+  const sum = fig._sum || JoeData.figureSummary(fig.id, edition);
   const bp = fig.blueprint || (fig._cf && fig._cf.blueprint) || [];
   // The rebalance/pooling machinery below assumes every loose copy owes the
   // SAME blueprint — true for group_id/match_key/release_context, but not for
@@ -180,10 +181,9 @@ function figState(fig) {
   // two a copy shows depends on that copy's own split state.
   const splitParents = new Set(bp.map((row) => row[8]).filter(Boolean));
   const copies = sum ? sum.copies : [];
-  // Retail-only rows (migration 025) sit out too once any copy is a convention
-  // copy — that copy doesn't owe them, so the copies no longer share a blueprint.
-  const anyConvention = copies.some((c) => c.convention);
-  const rebalanceBp = bp.filter((row) => !row[7] && !row[8] && !splitParents.has(row[2]) && !(anyConvention && row[9]));
+  // Editions never pool together (each is its own list). Convention copies don't
+  // owe retail-only rows (migration 025), so those sit out of a convention pool.
+  const rebalanceBp = bp.filter((row) => !row[7] && !row[8] && !splitParents.has(row[2]) && !(edition === 'convention' && row[9]));
   const owned = copies.length;
   const reqPer = bpReq(bp);
   const instances = copies.map(c => {
@@ -271,9 +271,9 @@ function figState(fig) {
   return { owned, reqPer, instances, currentWhole, optimalWhole,
     completeNow: currentWhole > 0, completable: optimalWhole > 0, moves, target, partial, _copies: loose, _bp: rebalanceBp };
 }
-function applyRebalance(catalogId, mode) {
+function applyRebalance(catalogId, mode, edition = 'retail') {
   const cf = INV_CAT_BY_ID.get(catalogId); if (!cf) return;
-  const st = figState({ id: catalogId, _cf: cf });
+  const st = figState({ id: catalogId, _cf: cf, _edition: edition });
   const plan = mode === 'partial' ? st.partial : { target: st.target, moves: st.moves };
   if (!plan || !plan.moves || !plan.moves.length) return;
   st._copies.forEach((c, i) => {
@@ -298,15 +298,14 @@ function buildSwaps() {
   ownedIds.forEach(id => {
     const cf = INV_CAT_BY_ID.get(id); if (!cf) return;
     const bp = cf.blueprint || []; if (!bp.length) return;
-    const sum = JoeData.figureSummary(id); if (!sum) return;
-    sum.copies.forEach(c => {
+    JoeData.editionSummaries(id).forEach(sum => sum.copies.forEach(c => {
       if (c.moc) return; // sealed — no per-unit damage tracked, nothing to swap
       const bpv = bpForVariant(bp, c.variant, c.splits, c.convention);
       bpv.forEach(([name, , accessoryId]) => {
         const damaged = (c.accDamage && c.accDamage[name]) || 0;
-        if (damaged > 0) swaps.push({ instanceId: c.id, catalogId: id, no: c.no, accessory: name, accessoryId });
+        if (damaged > 0) swaps.push({ instanceId: c.id, catalogId: id, edition: sum.edition, no: c.no, accessory: name, accessoryId });
       });
-    });
+    }));
   });
   return swaps;
 }
@@ -330,8 +329,8 @@ function swapSuggestions() {
 // modal's APPLY SWAP button) — recomputes fresh from the live store rather
 // than trusting the moves list the card rendered from, same as
 // applyRebalance above.
-function applySwaps(catalogId) {
-  swapSuggestions().filter(s => s.catalogId === catalogId)
+function applySwaps(catalogId, edition = 'retail') {
+  swapSuggestions().filter(s => s.catalogId === catalogId && s.edition === edition)
     .forEach(s => JoeStore.swapAccessoryForClean(s.instanceId, s.accessory));
 }
 
@@ -341,13 +340,22 @@ function applySwaps(catalogId) {
 // >=1 variants[] entry (single-variant figures get one with letter '' — see
 // server/catalog.js), so this generalizes cleanly to figures with no variant
 // data authored yet (they just count as a single slot, same as before).
+//
+// Sections (2026-12-04): a year/Special Release section is every catalog figure
+// whose sectionOf() lands there, counted on its retail copies. The Convention
+// section adds one slot per convention-capable retail figure (cf.convention,
+// limited to its variant), counted on that figure's convention copies.
 function yearParts(yearNum) {
-  const roster = INV_CAT.filter(f => f.year === yearNum);
+  const roster = INV_CAT.filter(f => sectionOf(f) === yearNum).map(cf => ({ cf, edition: 'retail', slots: null }));
+  if (yearNum === CONVENTION_SECTION) {
+    INV_CAT.filter(cf => cf.convention).forEach(cf => roster.push({ cf, edition: 'convention',
+      slots: cf.convention.variant ? [{ letter: cf.convention.variant }] : null }));
+  }
   let figs = 0, owned = 0, completeNow = 0, ownedInstances = 0;
-  roster.forEach(cf => {
-    const s = JoeData.figureSummary(cf.id);
+  roster.forEach(({ cf, edition, slots: only }) => {
+    const s = JoeData.figureSummary(cf.id, edition);
     ownedInstances += s ? s.owned : 0; // raw physical-copy count, duplicates included
-    const slots = (cf.variants && cf.variants.length) ? cf.variants : [{ letter: '' }];
+    const slots = only || ((cf.variants && cf.variants.length) ? cf.variants : [{ letter: '' }]);
     figs += slots.length;
     slots.forEach(({ letter }) => {
       const copiesOfVariant = s ? s.copies.filter(c => (c.variant || '') === (letter || '')) : [];
@@ -700,7 +708,13 @@ function DmgPopover({ anchorRef, onRequestClose, name, count, checked, onSet, no
 // ---------------------------------------------------------------------------
 function InvDetailModal({ catalogId, instId, onClose, onAddInstance }) {
   const cf = INV_CAT_BY_ID.get(catalogId);
-  const fig = fvm(cf);
+  // The modal shows one edition's copies (retail or convention), picked by the
+  // copy it opened on; ticking/unticking CONV. carries the window across with it.
+  const [edition, setEdition] = React.useState(() => {
+    const opened = instId != null && JoeStore.get().instances.find(i => i.id === instId);
+    return opened && opened.convention ? 'convention' : 'retail';
+  });
+  const fig = fvm(cf, edition);
   const sum = fig._sum;
   const copies = sum ? sum.copies : [];
   const st = figState(fig);
@@ -831,7 +845,7 @@ function InvDetailModal({ catalogId, instId, onClose, onAddInstance }) {
     return { label: 'unsplit', title: 'Put these pieces back as one sheet', onClick: () => JoeStore.unsplitAcc(cur.id, a[8]) };
   };
   const setMoc = (v) => JoeStore.updateInstance(cur.id, { moc: v });
-  const setConv = (v) => JoeStore.updateInstance(cur.id, { convention: v });
+  const setConv = (v) => { JoeStore.updateInstance(cur.id, { convention: v }); setEdition(v ? 'convention' : 'retail'); };
   const setMaster = (v) => JoeStore.updateInstance(cur.id, { masterCollection: v });
   const setCard = (patch) => JoeStore.updateInstance(cur.id, { filecard: { ...filecard, ...patch } });
   const setNotes = (v) => JoeStore.updateInstance(cur.id, { notes: v });
@@ -976,7 +990,7 @@ function InvDetailModal({ catalogId, instId, onClose, onAddInstance }) {
               snapshot above), not whichever tab happens to be open right
               now — e.g. No.1=A, No.2=A, No.3=C means + starts at C,
               regardless of which tab you were viewing when you clicked it. */}
-          <button className="inv-tab inv-tab--add" title="Add a copy" onClick={() => { onAddInstance(fig.id, displayCopies[displayCopies.length - 1].variant); onClose(); }}>＋</button>
+          <button className="inv-tab inv-tab--add" title="Add a copy" onClick={() => { onAddInstance(fig.id, displayCopies[displayCopies.length - 1].variant, null, null, edition === 'convention'); onClose(); }}>＋</button>
         </div>
 
         <div className="inv-flip">

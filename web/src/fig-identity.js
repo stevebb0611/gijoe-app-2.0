@@ -13,6 +13,17 @@ export function figIdentityText({ name, version } = {}) {
 // heading is deliberately generic — the per-figure EditionTag badge
 // (CONVENTION / MAIL-IN / MAIL-ORDER) is what disambiguates within it.
 export const SPECIAL_RELEASE_YEAR = 9999;
+// Display-only section (2026-12-04): convention releases get their own heading,
+// leaving Special Release for multi-pack sets (+ the odd mail-order set member).
+// Holds series-15 figures tagged release_context 'convention' and convention
+// copies of retail figures (instances.is_convention, migration 025). Never a
+// stored year — sectionOf() maps catalog figures into it.
+export const CONVENTION_SECTION = 9998;
 export function formatYear(year) {
-  return year === SPECIAL_RELEASE_YEAR ? 'Special Release' : String(year);
+  return year === SPECIAL_RELEASE_YEAR ? 'Special Release' : year === CONVENTION_SECTION ? 'Convention' : String(year);
+}
+export function isSentinelYear(year) { return year === SPECIAL_RELEASE_YEAR || year === CONVENTION_SECTION; }
+// Which section a catalog figure's retail copies belong under.
+export function sectionOf(cf) {
+  return cf.year === SPECIAL_RELEASE_YEAR && (cf.releaseContext || 'retail') === 'convention' ? CONVENTION_SECTION : cf.year;
 }

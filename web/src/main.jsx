@@ -33,8 +33,8 @@ function App() {
     document.body.classList.toggle('no-faction', !t.factionColors);
   }, [t]);
 
-  const openAdd = () => setOverlay({ presetId: null, presetVariant: null, presetAcc: null, presetSetId: null });
-  const addInstance = (catalogId, variant, presetAcc, presetSetId) => setOverlay({ presetId: catalogId, presetVariant: variant, presetAcc: presetAcc || null, presetSetId: presetSetId || null });
+  const openAdd = () => setOverlay({ presetId: null, presetVariant: null, presetAcc: null, presetSetId: null, presetConvention: false });
+  const addInstance = (catalogId, variant, presetAcc, presetSetId, presetConvention) => setOverlay({ presetId: catalogId, presetVariant: variant, presetAcc: presetAcc || null, presetSetId: presetSetId || null, presetConvention: !!presetConvention });
 
   const doExport = () => {
     const blob = new Blob([JoeStore.exportJSON()], { type: 'application/json' });
@@ -66,7 +66,7 @@ function App() {
         : page === 'master-collection'
         ? <MasterCollectionView onNavigate={setPage} onAddInstance={addInstance} />
         : <InventoryView onAddFigure={openAdd} onAddInstance={addInstance} onNavigate={setPage} />}
-      {overlay && <AddFigureOverlay onClose={() => setOverlay(null)} presetCatalogId={overlay.presetId} presetVariant={overlay.presetVariant} presetAcc={overlay.presetAcc} presetSetId={overlay.presetSetId} />}
+      {overlay && <AddFigureOverlay onClose={() => setOverlay(null)} presetCatalogId={overlay.presetId} presetVariant={overlay.presetVariant} presetAcc={overlay.presetAcc} presetSetId={overlay.presetSetId} presetConvention={overlay.presetConvention} />}
       <input ref={fileRef} type="file" accept="application/json" style={{ display: 'none' }} onChange={doImport} />
       <TweaksPanel title="Tweaks & Admin">
         <TweakSection label="Paper & ink" />
