@@ -33,7 +33,7 @@ function accessoryIdForName(figureId, name) {
 }
 
 const instanceRowsStmt = db.prepare(`
-  SELECT i.id, i.figure_id AS catalogId, vl.letter AS variant, i.is_moc AS moc,
+  SELECT i.id, i.figure_id AS catalogId, vl.letter AS variant, i.is_moc AS moc, i.is_convention AS convention,
          i.damage AS marks, i.location AS loc, i.notes,
          i.filecard_on_file, i.filecard_id, i.filecard_color, i.filecard_grade, i.filecard_cut, i.country_of_origin AS coo,
          i.is_master AS masterCollection, i.set_id AS setId, i.pinned_no AS pinnedNo,
@@ -63,6 +63,7 @@ function shapeInstance(row, accByInstance, damageByInstance, damageUnitsByInstan
     catalogId: row.catalogId,
     variant: row.variant || '',
     moc: !!row.moc,
+    convention: !!row.convention,
     acc: accByInstance.get(row.id) || {},
     accDamage: damageByInstance.get(row.id) || {},
     // name -> [{id, notes}, ...], one entry per damaged unit — see DmgPopover
@@ -144,8 +145,8 @@ function resolveVariantId(figureId, letter) {
 }
 
 const insertInstance = db.prepare(`
-  INSERT INTO instances (figure_id, variant_id, is_moc, damage, location, notes, filecard_on_file, filecard_id, filecard_color, filecard_grade, filecard_cut, country_of_origin, set_id)
-  VALUES (@figure_id, @variant_id, @is_moc, @damage, @location, @notes, @filecard_on_file, @filecard_id, @filecard_color, @filecard_grade, @filecard_cut, @country_of_origin, @set_id)
+  INSERT INTO instances (figure_id, variant_id, is_moc, is_convention, damage, location, notes, filecard_on_file, filecard_id, filecard_color, filecard_grade, filecard_cut, country_of_origin, set_id)
+  VALUES (@figure_id, @variant_id, @is_moc, @is_convention, @damage, @location, @notes, @filecard_on_file, @filecard_id, @filecard_color, @filecard_grade, @filecard_cut, @country_of_origin, @set_id)
 `);
 const upsertInstanceAcc = db.prepare(`
   INSERT INTO instance_accessories (instance_id, accessory_id, units_owned) VALUES (?, ?, ?)
@@ -158,12 +159,13 @@ const deleteInstanceAccStmt = db.prepare('DELETE FROM instance_accessories WHERE
 const setUnits = (instanceId, accId, n) => n > 0 ? upsertInstanceAcc.run(instanceId, accId, n) : deleteInstanceAccStmt.run(instanceId, accId);
 
 export const createInstance = db.transaction((payload) => {
-  const { catalogId, variant, moc, acc, accDamage, accDamageNotes, marks, loc, notes, filecard, coo, setId } = payload;
+  const { catalogId, variant, moc, convention, acc, accDamage, accDamageNotes, marks, loc, notes, filecard, coo, setId } = payload;
   const variantId = resolveVariantId(catalogId, variant);
   const id = insertInstance.run({
     figure_id: catalogId,
     variant_id: variantId,
     is_moc: moc ? 1 : 0,
+    is_convention: convention ? 1 : 0,
     damage: moc ? null : JSON.stringify(marks || {}),
     location: (loc || '').trim() || null,
     notes: (notes || '').trim() || null,
@@ -207,6 +209,7 @@ const patchFieldsStmt = {
   loc: db.prepare('UPDATE instances SET location = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'),
   notes: db.prepare('UPDATE instances SET notes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'),
   moc: db.prepare('UPDATE instances SET is_moc = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'),
+  convention: db.prepare('UPDATE instances SET is_convention = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'),
   marks: db.prepare('UPDATE instances SET damage = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'),
   masterCollection: db.prepare('UPDATE instances SET is_master = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'),
   pinnedNo: db.prepare('UPDATE instances SET pinned_no = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'),
@@ -221,6 +224,7 @@ export const updateInstance = db.transaction((id, patch) => {
   if ('loc' in patch) patchFieldsStmt.loc.run((patch.loc || '').trim() || null, id);
   if ('notes' in patch) patchFieldsStmt.notes.run((patch.notes || '').trim() || null, id);
   if ('moc' in patch) patchFieldsStmt.moc.run(patch.moc ? 1 : 0, id);
+  if ('convention' in patch) patchFieldsStmt.convention.run(patch.convention ? 1 : 0, id);
   if ('marks' in patch) patchFieldsStmt.marks.run(patch.marks ? JSON.stringify(patch.marks) : null, id);
   if ('masterCollection' in patch) patchFieldsStmt.masterCollection.run(patch.masterCollection ? 1 : 0, id);
   if ('pinnedNo' in patch) patchFieldsStmt.pinnedNo.run(patch.pinnedNo, id);

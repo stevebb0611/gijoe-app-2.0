@@ -9,6 +9,7 @@ const figuresStmt = db.prepare(`
   SELECT f.id, f.code_name, f.version, f.full_name, f.specialty, f.variant_lookup AS single_tell,
          f.is_vehicle_driver, f.vehicle,
          f.is_mail_in, f.mail_in_notes, f.notes, f.release_context, f.convention_kind,
+         f.has_convention, cvl.letter AS convention_variant,
          f.image_url_primary, f.master_target, f.master_notes,
          fac.name AS faction_name,
          sg.name AS sub_group_name,
@@ -17,6 +18,7 @@ const figuresStmt = db.prepare(`
   LEFT JOIN factions fac ON fac.faction_id = f.faction_id
   LEFT JOIN sub_groups sg ON sg.sub_group_id = f.sub_group_id
   LEFT JOIN series s ON s.series_id = f.series_id
+  LEFT JOIN variant_lookup cvl ON cvl.id = f.convention_variant_id
   ORDER BY f.id
 `);
 
@@ -45,7 +47,7 @@ const figureSetsStmt = db.prepare(`
 
 const blueprintStmt = db.prepare(`
   SELECT fa.figure_id, a.name, a.color, fa.quantity_required, a.id AS accessory_id,
-         fa.group_id, fa.release_context, fa.match_key, vl.letter AS variant_letter, a.split_of
+         fa.group_id, fa.release_context, fa.match_key, vl.letter AS variant_letter, a.split_of, fa.retail_only
   FROM figure_accessories fa
   JOIN accessories a ON a.id = fa.accessory_id
   LEFT JOIN variant_lookup vl ON vl.id = fa.variant_id
@@ -91,7 +93,7 @@ export function buildCatalog() {
     // above but dropped here before this fix — the frontend's AccSwatch
     // (web/src/acc-colors.jsx) had nothing to render off of until now.
     blueprintByFigure.set(figureId, disambiguateNames(rows)
-      .map((b) => [b.name, b.quantity_required, b.accessory_id, b.group_id, b.release_context, b.match_key, b.color, b.variant_letter, b.split_of]));
+      .map((b) => [b.name, b.quantity_required, b.accessory_id, b.group_id, b.release_context, b.match_key, b.color, b.variant_letter, b.split_of, b.retail_only ? 1 : 0]));
   }
 
   return figuresStmt.all().map((f) => ({
@@ -110,6 +112,9 @@ export function buildCatalog() {
     image: f.image_url_primary || null,
     releaseContext: f.release_context || 'retail',
     conventionKind: f.convention_kind || null,
+    // Per-copy Convention checkbox (migration 025): null, or { variant } where variant
+    // is the one production variant the convention release was ('' = any).
+    convention: f.has_convention ? { variant: f.convention_variant || '' } : null,
     masterTarget: f.master_target,
     masterNotes: f.master_notes || '',
     // Every figure has at least one variants[] entry — single-variant figures

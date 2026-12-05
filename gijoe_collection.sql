@@ -27,6 +27,8 @@
 --    - v_master_collection_progress: ADDED (target vs. starred_count per figure/variant)
 --
 --  Migration 024: variant_lookup.year ADDED (per-variant release year, Q27).
+--  Migration 025: figures.has_convention/convention_variant_id, instances.is_convention,
+--    figure_accessories.retail_only ADDED (per-copy Convention checkbox, Q18).
 --
 --  Synced through migration 022 (verified 2026-10-30 against the live DB:
 --  every table, column, index and view matches). Each later migration in
@@ -105,6 +107,11 @@ CREATE TABLE IF NOT EXISTS figures (
                       -- 'figure' = genuinely new to the lineup, convention-only (default when
                       -- NULL); 'accessories' = a retail figure re-released at a convention with
                       -- different bundled gear only. Manually tagged, not derived.
+    has_convention    BOOLEAN NOT NULL DEFAULT 0,
+                      -- migration 025: retail figure also sold at a convention with no
+                      -- physical difference — copies get a Convention checkbox (instances.is_convention)
+    convention_variant_id INTEGER REFERENCES variant_lookup(id) ON DELETE SET NULL,
+                      -- migration 025: limits the checkbox to one production variant; NULL = any
     is_mail_in        BOOLEAN DEFAULT 0,
     mail_in_notes     TEXT,
     is_vehicle_driver BOOLEAN DEFAULT 0,
@@ -214,6 +221,9 @@ CREATE TABLE IF NOT EXISTS instances (
                 -- Mint On Card — sealed copy. When true, all accessories are
                 -- assumed present and the damage map is replaced by a sealed-card
                 -- placeholder in the UI.
+    is_convention BOOLEAN NOT NULL DEFAULT 0,
+                -- migration 025: copy from a convention release (figures.has_convention);
+                -- owes only the blueprint rows not marked figure_accessories.retail_only
     damage      TEXT,   -- JSON (see shape above); NULL = no damage logged
     location    TEXT,   -- free-text bin/box label, e.g. "BIN C-04 · long-box"
     notes       TEXT,
@@ -323,6 +333,9 @@ CREATE TABLE IF NOT EXISTS figure_accessories (
                       -- migration 007: scopes this row to one production variant (e.g.
                       -- Blocker's Visor only shipped on v1 B). NULL (default) = applies
                       -- to every variant of the figure, unchanged from before this column.
+    retail_only       BOOLEAN NOT NULL DEFAULT 0,
+                      -- migration 025: not offered with the convention release — a copy with
+                      -- instances.is_convention = 1 doesn't owe it
     PRIMARY KEY (figure_id, accessory_id)
 );
 

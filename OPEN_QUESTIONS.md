@@ -59,7 +59,10 @@ An audit of `gijoe_db_figures_2.0.csv` found code names shared by multiple `full
 
 **Flint (F125/F701) is fully resolved** — worked end-to-end as the concrete case: three spellings (Faireborn/Faireborne/Fairborne) confirmed as real era-correct file-card text, not a typo; F125's `release_context` corrected `"1992 Convention"` → `retail`; F701 (the real 1992 Convention-exclusive Flint, previously silently dropped by `server/seed.mjs`'s dedup logic) recreated as its own catalog row with an owner-confirmed accessory blueprint.
 
-**Still open / un-audited** — 11 straightforward name-typo rows (General Flagg, Gung-Ho, Heavy Duty, Lightfoot, Low-Light, Lt. Falcon, Mutt, Ozone, Sci-Fi — plus Snake-Eyes and Storm Shadow, both intentional name-obfuscation, no fix needed).
+**Name-typo review — done 2026-12-04** (`server/one-off/fix-full-name-typos-q18.mjs`, 9 rows):
+- **Fixed:** Gung-Ho v1 → "LaFitte, Ettiene R." to match v3–v5. The 1987 v2 and convention F702 keep "La Fitte, Etienne R." on purpose. Heavy Duty v2 → Lamont. Low-Light v2 → Cooper G. Every Vincent R. row (Falcon v1, convention F700, Lt. Falcon v2) → "Falcon". Ozone v1–v3 → David F. to match v4.
+- **Kept as real card variation:** General Flagg (Longstreet / L.), Lightfoot (Cory / Corey), Mutt (Stanley R. / G.), Sci-Fi (Fine / Pine).
+- Snake-Eyes and Storm Shadow are intentional name-obfuscation, no fix needed.
 
 **Mainline/convention collision** — mostly resolved by the 2026-07-21 fixes and the **2026-10-30 convention sweep** (`FIGURE_SPLITS.md`), which ended with no convention gear on any retail row and every convention row in Special Release (series 15). Still open: Ice Viper, Steeler, Motor Viper, Starduster, and any per-letter Skystriker rows beyond v1.
 
