@@ -29,8 +29,9 @@
 --  Migration 024: variant_lookup.year ADDED (per-variant release year, Q27).
 --  Migration 025: figures.has_convention/convention_variant_id, instances.is_convention,
 --    figure_accessories.retail_only ADDED (per-copy Convention checkbox, Q18).
+--  Migration 026: instances.upgrade_wanted ADDED (Master Collection upgrade flag, F14).
 --
---  Synced through migration 025 (verified 2026-12-04 against the live DB:
+--  Synced through migration 026 (verified 2026-12-06 against the live DB:
 --  every table, column, index and view matches). Each later migration in
 --  migrations/ must be mirrored here too — server/seed.mjs builds from this file.
 -- ============================================================
@@ -224,6 +225,9 @@ CREATE TABLE IF NOT EXISTS instances (
     is_convention BOOLEAN NOT NULL DEFAULT 0,
                 -- migration 025: copy from a convention release (figures.has_convention);
                 -- owes only the blueprint rows not marked figure_accessories.retail_only
+    upgrade_wanted BOOLEAN NOT NULL DEFAULT 0,
+                -- migration 026: this starred keeper should be replaced by a better copy
+                -- (MASTER_COLLECTION.md); manual, cleared when the copy is unstarred
     damage      TEXT,   -- JSON (see shape above); NULL = no damage logged
     location    TEXT,   -- free-text bin/box label, e.g. "BIN C-04 · long-box"
     notes       TEXT,

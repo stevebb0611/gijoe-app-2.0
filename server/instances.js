@@ -36,7 +36,7 @@ const instanceRowsStmt = db.prepare(`
   SELECT i.id, i.figure_id AS catalogId, vl.letter AS variant, i.is_moc AS moc, i.is_convention AS convention,
          i.damage AS marks, i.location AS loc, i.notes,
          i.filecard_on_file, i.filecard_id, i.filecard_color, i.filecard_grade, i.filecard_cut, i.country_of_origin AS coo,
-         i.is_master AS masterCollection, i.set_id AS setId, i.pinned_no AS pinnedNo,
+         i.is_master AS masterCollection, i.upgrade_wanted AS upgrade, i.set_id AS setId, i.pinned_no AS pinnedNo,
          i.created_at
   FROM instances i
   LEFT JOIN variant_lookup vl ON vl.id = i.variant_id
@@ -75,6 +75,7 @@ function shapeInstance(row, accByInstance, damageByInstance, damageUnitsByInstan
     filecard: { onFile: !!row.filecard_on_file, fileCardId: row.filecard_id || null, color: row.filecard_color || '', grade: row.filecard_grade || null, cut: row.filecard_cut || null },
     coo: row.coo || '',
     masterCollection: !!row.masterCollection,
+    upgrade: !!row.upgrade,
     setId: row.setId || null,
     pinnedNo: row.pinnedNo ?? null,
     // parent accessory ids this copy has split into pieces (migration 022)
@@ -211,7 +212,9 @@ const patchFieldsStmt = {
   moc: db.prepare('UPDATE instances SET is_moc = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'),
   convention: db.prepare('UPDATE instances SET is_convention = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'),
   marks: db.prepare('UPDATE instances SET damage = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'),
-  masterCollection: db.prepare('UPDATE instances SET is_master = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'),
+  masterCollection: db.prepare('UPDATE instances SET is_master = ?, upgrade_wanted = CASE WHEN ? THEN upgrade_wanted ELSE 0 END, updated_at = CURRENT_TIMESTAMP WHERE id = ?'),
+  // upgrade wanted (migration 026) only sticks on a starred keeper
+  upgrade: db.prepare('UPDATE instances SET upgrade_wanted = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND is_master = 1'),
   pinnedNo: db.prepare('UPDATE instances SET pinned_no = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'),
 };
 const getInstanceFigure = db.prepare('SELECT figure_id FROM instances WHERE id = ?');
@@ -226,7 +229,8 @@ export const updateInstance = db.transaction((id, patch) => {
   if ('moc' in patch) patchFieldsStmt.moc.run(patch.moc ? 1 : 0, id);
   if ('convention' in patch) patchFieldsStmt.convention.run(patch.convention ? 1 : 0, id);
   if ('marks' in patch) patchFieldsStmt.marks.run(patch.marks ? JSON.stringify(patch.marks) : null, id);
-  if ('masterCollection' in patch) patchFieldsStmt.masterCollection.run(patch.masterCollection ? 1 : 0, id);
+  if ('masterCollection' in patch) patchFieldsStmt.masterCollection.run(patch.masterCollection ? 1 : 0, patch.masterCollection ? 1 : 0, id); // unstarring clears upgrade
+  if ('upgrade' in patch) patchFieldsStmt.upgrade.run(patch.upgrade ? 1 : 0, id);
   if ('pinnedNo' in patch) patchFieldsStmt.pinnedNo.run(patch.pinnedNo, id);
   if ('variant' in patch) {
     const row = getInstanceFigure.get(id);
