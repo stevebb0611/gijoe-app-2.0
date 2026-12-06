@@ -111,14 +111,8 @@ Showing `instances.id` next to "No. N" was ruled out for this owner (copies aren
 ### Q30. Country of origin × production variant — no data link yet
 `figure_coo` is per figure (54 figures, each with exactly 2 countries), so the schema can't say "variant A was made in Hong Kong". Checked 2026-10-31: only **Keel-Haul v1** has both COO data (China/Hong Kong) and variants (A painted collar stars / B unpainted), with nothing tying a letter to a country and no owned copies. **Eels v1 B**'s variant tell is "no country stamp", but Eels has no `figure_coo` row. **Steel Brigade v1 D** (2026-12-04) is the second case: D.1/D.2 were merged into one D because the only difference was China vs Hong Kong COO. `figure_coo` now lists both for the whole figure (so the picker also shows on A–C/E), and the one owned D copy's COO is blank until the owner checks it. If a variant↔country link turns up, it needs a `variant_id` on `figure_coo` (or a COO column on `variant_lookup`). Owner hasn't asked for that yet.
 
-### F4. Explanation/help text — ongoing effort
-Standing rule, not a one-time fix: strip in-app "explanation/help text" wherever it appears, across every screen. Keep checking against this when adding new UI. (The October 2026 sweep closed 2026-10-30 after three rounds. Kept by owner decision: the damage-map prompt, "Grades update live from the map…", the Add Figure search prompt, the empty-collection screen, and destructive-confirm consequence text.)
-
 ### F14. Figure "mark for upgrade"
 Idea, not started: a way to flag an owned figure as wanting a condition/completeness upgrade later.
-
-### F23. Add Figure search — same-name figures, remaining sort gap
-The chronological tiebreak (year, then version) is built and verified. **Still open:** a differently-worded row for the same character (e.g. "Tripwire 'Listen 'n Fun'" for the Tripwire family) doesn't sort near its version-mates, because the sort's primary key is still alphabetical `name`. A real fix needs a "same character family" grouping key independent of display name. The schema already has an unused `figures.character_key` column that looks intended for this but is still almost empty (9 of 538 catalog entries, all from the Q18 distinct-character fixes) — populating it (and switching FIND's grouping/sort to it) is a bigger job than the tiebreak fix. Holding for owner review.
 
 ---
 
@@ -151,6 +145,7 @@ Kept so existing `Q#`/`F#` citations elsewhere in the repo keep resolving to som
 - **F1.** Figure misdata (Airborne F045/F046, Grunt/Grand Slam v1.5-v2 pilot details) fixed.
 - **F2.** "Ungraded" condition review resolved — a dev toggle exists to mark a figure clean/ungraded.
 - **F3.** "Complete" vs. "whole" language inconsistency fixed.
+- **F4.** No in-app explanation/help text — closed 2026-12-06 as an issue and made a standing rule in `FRONTEND_STANDARDS.md` → UI conventions (with the five owner-kept exceptions) and `CLAUDE.md` ground rules. The October 2026 sweep had already cleared existing screens (3 rounds, closed 2026-10-30).
 - **F5.** Adjust-variant control built (July 2026) — the "N variants" badge is a button opening an inline A/B/C picker that PATCHes the instance's variant live.
 - **F6.** Accessory groups/`release_context` fixed (July 2026) — bonus items (Accessory Tree family) reclassified in the data; group rendering reworked to render at each item's natural blueprint position.
 - **F7/F7.b.** Per-copy row labeling built ("Breaker No. 1," then "+ variant name") — **superseded by F19**'s unified identity formatter.
@@ -168,6 +163,7 @@ Kept so existing `Q#`/`F#` citations elsewhere in the repo keep resolving to som
 - **F20.** Master/Personal Collection star + target-quantity built (July 2026, migration 009). See `MASTER_COLLECTION.md`.
 - **F21.** 1993 Jinx wrong-series bug fixed — `series_id` corrected to the Convention block; surfaced a larger reseed-safety gap, since fixed (`server/seed.mjs` now refuses to run against a DB with owned instances without `--force`, always backs up first).
 - **F22.** Complete tile now flips (2026-12-05) — click it, like the figure modal's FIGURE/CONDITION card: **Unique Complete** (figures with ≥1 whole copy, e.g. 193/292) ↔ **All Complete** (every whole copy, duplicates included, e.g. 379/937). Both retail-only. `CompleteTile` in `web/src/app-detail.jsx`, `totals()` in `web/src/store.js`; the face is remembered per browser. Same tile on Figures and Master Collection.
+- **F23.** Add Figure same-character sort fixed 2026-12-05 — `figures.character_key` now ties 7 differently-worded families together (GRUNT ← "Tan Grunt", GRAND_SLAM ← "Silver Pads", TRIPWIRE ← "Listen 'n Fun", LAW ← Law & Order, DUSTY ← Dusty & Sandstorm, MUTT ← Mutt & Junkyard, SNAKE_EYES ← Snake-Eyes; 29 rows, `server/one-off/set-character-families-f23.mjs`). FIND sorts by family, then year/version (`AF_FAMILY` in `web/src/app-add-figure.jsx`). The 1994 "Action ___" figures are separate characters (owner). Side effect: Parts Bin treats each family as one character (A0339 Law helmet, A0599 Junkyard no longer "shared").
 - **F24/F24.b.** Accessory input unified into one shared `AccItem` row + `DmgPopover` across all four surfaces (Figure modal, Add Figure, Parts Bin ×2); added a "swap to Parts Bin" option for a damaged/spare unit with nowhere else to go.
 - **F25.** Add Figure's variant picker relocated to the DETAILS step everywhere (removed the FIND-step dropdown) and now defaults instead of hard-gating NEXT.
 - **F26.** The separate ghost/catalog-gap preview modal eliminated — clicking an unowned figure now opens the same Add Figure overlay, locked to that figure, landing on DETAILS.

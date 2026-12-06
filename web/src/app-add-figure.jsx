@@ -26,6 +26,20 @@ const afYears = (f) => { const sl = yearSlices(f); return sl ? sl.map(s => s.yea
 const afInYear = (f, y) => y === CONVENTION_SECTION ? (sectionOf(f) === y || !!f.convention) : afYears(f).includes(y);
 const afYearText = (f) => afYears(f).map(formatYear).join(' / ');
 
+// Sort label per catalog row (F23): a keyed family sorts under its shortest member
+// name ("GRUNT" for Grunt + Grunt "Tan Grunt"); unkeyed rows under their own name.
+// Distinct-person keys (ACE_1 / ACE_2) both label "ACE", so Ace stays one
+// chronological run, exactly as before.
+const AF_FAMILY = (() => {
+  const label = new Map();
+  AF_CATALOG.forEach(f => {
+    if (!f.character) return;
+    const n = normalizeSearch(f.name);
+    if (!label.has(f.character) || n.length < label.get(f.character).length) label.set(f.character, n);
+  });
+  return new Map(AF_CATALOG.map(f => [f.id, (f.character && label.get(f.character)) || normalizeSearch(f.name)]));
+})();
+
 const AF_STEPS = ["FIND", "DETAILS", "CONDITION", "FINALIZE"];
 
 function AfStepper({ step, setStep, maxReached, lockFirst }) {
@@ -110,9 +124,20 @@ function AddFigureOverlay({ onClose, presetCatalogId = null, presetVariant = nul
   // Same-name ties (any figure with 2+ catalog rows — v1/v2/v3, convention re-runs,
   // etc.; ~120 code names have this) fall back to year (SPECIAL_RELEASE_YEAR=9999
   // already sorts convention/mail-in last) then ver, instead of arbitrary catalog id.
-  const allResults = AF_CATALOG.filter(f => (!yearF || afInYear(f, +yearF)) && (!q || [f.name, f.role, afYearText(f), f.faction]
-    .concat(f.variants.map(v => v.tell)).some(s => s && normalizeSearch(s).includes(q))))
-    .sort((a, b) => nameRank(a) - nameRank(b) || a.name.localeCompare(b.name) || a.year - b.year || (parseFloat(a.ver) || 0) - (parseFloat(b.ver) || 0));
+  //
+  // Character families (F23): rows sharing a character_key ("Tan Grunt" with Grunt,
+  // "Law & Order" with Law, "Snake-Eyes" with Snake Eyes) sort together as one block
+  // under the family's label, ranked by the family's best name match, then
+  // chronologically — so "Listen 'n Fun" v2 1985 lands between Tripwire v1 and v3.
+  const matched = AF_CATALOG.filter(f => (!yearF || afInYear(f, +yearF)) && (!q || [f.name, f.role, afYearText(f), f.faction]
+    .concat(f.variants.map(v => v.tell)).some(s => s && normalizeSearch(s).includes(q))));
+  const famRank = new Map();
+  matched.forEach(f => { const k = AF_FAMILY.get(f.id); famRank.set(k, Math.min(famRank.has(k) ? famRank.get(k) : 9, nameRank(f))); });
+  const allResults = matched.sort((a, b) => {
+    const ka = AF_FAMILY.get(a.id), kb = AF_FAMILY.get(b.id);
+    return famRank.get(ka) - famRank.get(kb) || ka.localeCompare(kb) || a.year - b.year
+      || (parseFloat(a.ver) || 0) - (parseFloat(b.ver) || 0) || a.name.localeCompare(b.name);
+  });
   const hasFilter = !!q || !!yearF;
   const results = !hasFilter ? [] : yearF ? allResults : allResults.slice(0, 60);
 

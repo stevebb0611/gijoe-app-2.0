@@ -48,7 +48,9 @@ cd web && npm run dev                    # :5173 with hot reload, proxies /api t
 - **Don't edit the root-level prototype files.** Each carries a "frozen prototype"
   header pointing at its live counterpart.
 - **No helper language in the UI.** New UI gets labels and data only, with no
-  explanatory sub-lines or intro copy (`OPEN_QUESTIONS.md` F4).
+  explanatory sub-lines, intro copy or hint text. Words that are data are fine. Five
+  owner-kept exceptions and the full rule are in `FRONTEND_STANDARDS.md` → UI conventions.
+  New explanatory text needs owner sign-off.
 
 ## Map
 

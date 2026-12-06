@@ -6,7 +6,7 @@ import { disambiguateNames } from './blueprint-names.js';
 import { factionCodeForDbName } from '../shared/line-profile.js';
 
 const figuresStmt = db.prepare(`
-  SELECT f.id, f.code_name, f.version, f.full_name, f.specialty, f.variant_lookup AS single_tell,
+  SELECT f.id, f.code_name, f.character_key, f.version, f.full_name, f.specialty, f.variant_lookup AS single_tell,
          f.is_vehicle_driver, f.vehicle,
          f.is_mail_in, f.mail_in_notes, f.notes, f.release_context, f.convention_kind,
          f.has_convention, cvl.letter AS convention_variant,
@@ -101,6 +101,10 @@ export function buildCatalog() {
     name: (f.code_name || '').toUpperCase(),
     ver: f.version,
     fullName: f.full_name || null,
+    // character family (figures.character_key) — ties differently-worded rows of one
+    // character together ("Tan Grunt", "Law & Order") or separates distinct people
+    // sharing a code name (ACE_1 / ACE_2). null = the code name alone identifies it.
+    character: f.character_key || null,
     year: f.year,
     faction: factionCodeForDbName(f.faction_name),
     subGroup: f.sub_group_name || null,
