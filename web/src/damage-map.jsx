@@ -20,15 +20,15 @@
 import React from 'react';
 import { FIG_MASKS } from './assets/figure-masks.js';
 import { FIG_ZONES } from './assets/figure-zones.js';
+import { DM_GRADES, DM_SEV_WEIGHT, physicalGrade, paintGrade } from '../../shared/condition-grade.js';
 
-const DM_GRADES = ['Poor', 'Fair', 'Good', 'Excellent', 'Mint'];
 const DM_GRADE_COLOR = { Mint: '#5d7d4d', Excellent: '#7d8a4a', Good: '#b88a2f', Fair: '#c0612f', Poor: '#8f2f24' };
 
 // three severities, shared colours; label set depends on the tab.
 const DM_SEV = {
-  1: { w: 1, c: '#d4a73a', condition: 'Stressed', paint: 'Mild' },
-  2: { w: 3, c: '#c0612f', condition: 'Cracked', paint: 'Medium' },
-  3: { w: 6, c: '#9a2f24', condition: 'Broken',  paint: 'Heavy' },
+  1: { w: DM_SEV_WEIGHT[1], c: '#d4a73a', condition: 'Stressed', paint: 'Mild' },
+  2: { w: DM_SEV_WEIGHT[2], c: '#c0612f', condition: 'Cracked', paint: 'Medium' },
+  3: { w: DM_SEV_WEIGHT[3], c: '#9a2f24', condition: 'Broken',  paint: 'Heavy' },
 };
 const DM_SEV_ORDER = [1, 2, 3];
 const DM_TABS = {
@@ -84,33 +84,7 @@ const dmZoneLabel = (gender, zid) => {
   return z ? z.label : zid;
 };
 
-// ---------- grade engine ----------
-function dmWorseOf(a, b) { return DM_GRADES.indexOf(a) <= DM_GRADES.indexOf(b) ? a : b; }
-function dmFromScore(s) {
-  if (s <= 0) return 'Mint';
-  if (s < 3) return 'Excellent';
-  if (s < 8) return 'Good';
-  if (s < 16) return 'Fair';
-  return 'Poor';
-}
-// marks = { front:{zoneId:lvl}, rear:{…} }
-function dmZoneGrade(marks, useCap) {
-  let score = 0, cap = 'Mint', counts = [0, 0, 0, 0], zones = 0;
-  DM_VIEWS.forEach(v => {
-    const mv = (marks && marks[v]) || {};
-    Object.values(mv).forEach(lvl => {
-      const s = DM_SEV[lvl]; if (!s) return;
-      score += s.w; counts[lvl]++; zones++;
-      if (useCap && lvl === 3) cap = dmWorseOf(cap, 'Fair');
-    });
-  });
-  const base = dmFromScore(score);
-  const grade = useCap ? dmWorseOf(base, cap) : base;
-  return { grade, score: Math.round(score * 10) / 10, counts, zones,
-           capped: useCap && cap !== 'Mint' && DM_GRADES.indexOf(cap) < DM_GRADES.indexOf(base), cap };
-}
-function physicalGrade(value) { return dmZoneGrade(value && value.condition, true); }
-function paintGrade(value) { return dmZoneGrade(value && value.paint, false); }
+// ---------- grade engine ---------- (shared/condition-grade.js — one engine for the UI and the Excel export)
 
 const dmEmpty = (gender) => ({ gender: gender || 'male', condition: { front: {}, rear: {} }, paint: { front: {}, rear: {} }, clean: false });
 

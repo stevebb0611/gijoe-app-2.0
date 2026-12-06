@@ -26,7 +26,7 @@
 //   convention: true = convention-release copy (migration 025) — owes no retailOnly rows
 //   phys/paint: grade string ('Mint'…'Poor') or null when ungraded — derived live
 //   from `marks` (not stored), same as the DB's own damage JSON design.
-import { physicalGrade, paintGrade } from './damage-map.jsx';
+import { gradeOf as sharedGradeOf } from '../../shared/condition-grade.js';
 import {
   clusterBlueprint, bpReq, instOwn, instPct, instWhole,
   groupLabel, optLabel, accDamagePct, missingList, bpForVariant,
@@ -80,14 +80,7 @@ function emit() { subs.forEach(fn => { try { fn(state); } catch (e) { console.er
 
 // Grades are derived from `marks` at read time. Zero zones reads as "ungraded"
 // (not yet mapped) unless the copy carries an explicit marks.clean confirmation.
-function gradeOf(inst) {
-  if (inst.moc) return { phys: null, paint: null };
-  const p = physicalGrade(inst.marks);
-  const t = paintGrade(inst.marks);
-  const clean = !!(inst.marks && inst.marks.clean);
-  const ungraded = (p.zones + t.zones) === 0 && !clean;
-  return { phys: ungraded ? null : p.grade, paint: ungraded ? null : t.grade };
-}
+const gradeOf = sharedGradeOf; // shared/condition-grade.js — same engine the Excel export uses
 
 // ---- derived views ----
 function instancesOf(catalogId) { return state.instances.filter(i => i.catalogId === catalogId); }

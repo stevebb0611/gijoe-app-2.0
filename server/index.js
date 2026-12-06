@@ -188,9 +188,7 @@ app.post('/api/clear', (req, res) => {
 // Bulk restore for the Export/Import backup buttons.
 app.post('/api/import', (req, res) => {
   const { instances = [], bin = [] } = req.body || {};
-  store.clearAll();
-  for (const inst of instances) store.createInstance(inst);
-  for (const entry of bin) store.addPart({ catalogId: entry.catalogId, accessory: entry.accessory, qty: entry.qty, notes: entry.notes });
+  store.importState({ instances, bin }); // one transaction: a bad file can't leave a half-wiped collection
   res.json({ ok: true });
 });
 

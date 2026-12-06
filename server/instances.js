@@ -146,8 +146,8 @@ function resolveVariantId(figureId, letter) {
 }
 
 const insertInstance = db.prepare(`
-  INSERT INTO instances (figure_id, variant_id, is_moc, is_convention, damage, location, notes, filecard_on_file, filecard_id, filecard_color, filecard_grade, filecard_cut, country_of_origin, set_id)
-  VALUES (@figure_id, @variant_id, @is_moc, @is_convention, @damage, @location, @notes, @filecard_on_file, @filecard_id, @filecard_color, @filecard_grade, @filecard_cut, @country_of_origin, @set_id)
+  INSERT INTO instances (figure_id, variant_id, is_moc, is_convention, is_master, upgrade_wanted, pinned_no, damage, location, notes, filecard_on_file, filecard_id, filecard_color, filecard_grade, filecard_cut, country_of_origin, set_id, created_at)
+  VALUES (@figure_id, @variant_id, @is_moc, @is_convention, @is_master, @upgrade_wanted, @pinned_no, @damage, @location, @notes, @filecard_on_file, @filecard_id, @filecard_color, @filecard_grade, @filecard_cut, @country_of_origin, @set_id, COALESCE(@created_at, CURRENT_TIMESTAMP))
 `);
 const upsertInstanceAcc = db.prepare(`
   INSERT INTO instance_accessories (instance_id, accessory_id, units_owned) VALUES (?, ?, ?)
@@ -160,13 +160,25 @@ const deleteInstanceAccStmt = db.prepare('DELETE FROM instance_accessories WHERE
 const setUnits = (instanceId, accId, n) => n > 0 ? upsertInstanceAcc.run(instanceId, accId, n) : deleteInstanceAccStmt.run(instanceId, accId);
 
 export const createInstance = db.transaction((payload) => {
-  const { catalogId, variant, moc, convention, acc, accDamage, accDamageNotes, marks, loc, notes, filecard, coo, setId } = payload;
+  const { catalogId, variant, moc, convention, acc, accDamage, marks, loc, notes, filecard, coo, setId,
+          masterCollection, upgrade, pinnedNo, splits, accDamageUnits, addedAt } = payload;
+  // Add Figure sends accDamageNotes (name -> [note per damaged unit]); a JSON export
+  // carries the same notes as accDamageUnits (name -> [{id, notes}]) — accept either,
+  // so export -> import round-trips without losing per-unit damage notes.
+  let accDamageNotes = payload.accDamageNotes;
+  if (!accDamageNotes && accDamageUnits) {
+    accDamageNotes = Object.fromEntries(Object.entries(accDamageUnits).map(([n, units]) => [n, (units || []).map(u => (u && u.notes) || '')]));
+  }
   const variantId = resolveVariantId(catalogId, variant);
   const id = insertInstance.run({
     figure_id: catalogId,
     variant_id: variantId,
     is_moc: moc ? 1 : 0,
     is_convention: convention ? 1 : 0,
+    is_master: masterCollection ? 1 : 0,
+    upgrade_wanted: masterCollection && upgrade ? 1 : 0, // upgrade only sticks on a starred keeper
+    pinned_no: Number.isInteger(pinnedNo) ? pinnedNo : null,
+    created_at: typeof addedAt === 'string' && addedAt ? addedAt : null, // an import keeps the original date added
     damage: moc ? null : JSON.stringify(marks || {}),
     location: (loc || '').trim() || null,
     notes: (notes || '').trim() || null,
@@ -183,6 +195,10 @@ export const createInstance = db.transaction((payload) => {
     if (!units) continue;
     const accId = accessoryIdForName(catalogId, name);
     if (accId) upsertInstanceAcc.run(id, accId, units);
+  }
+  // split sheets (migration 022): parent accessory ids this copy cut into pieces
+  for (const parentId of splits || []) {
+    if (Number.isInteger(parentId)) db.prepare('INSERT OR IGNORE INTO instance_accessory_splits (instance_id, accessory_id) VALUES (?, ?)').run(id, parentId);
   }
   // accDamage is a condition notation on units already added above — clamped
   // to [0, units_owned] same as setInstanceAccessoryDamage, since a copy
@@ -644,3 +660,21 @@ export const moveInstanceAccessory = db.transaction((fromInstanceId, toInstanceI
 export function clearAll() {
   db.exec('DELETE FROM instances; DELETE FROM accessory_inventory; DELETE FROM bin_damage;');
 }
+
+// Restore a JSON export (Tweaks → Import): wipes copies + Parts Bin, then rebuilds them
+// from exactly what getState() exported — stars, upgrade flags, pins, splits, per-unit
+// damage notes and the bin included. Bin entries are keyed by accessory id (`id`); the
+// export carries catalogId: null for them, so a name lookup can't resolve them.
+// Catalog-level data (targets, master notes, file cards…) isn't in the export and is
+// left untouched.
+export const importState = db.transaction(({ instances = [], bin = [] }) => {
+  clearAll();
+  for (const inst of instances) createInstance(inst);
+  for (const e of bin) {
+    const accId = Number.isInteger(e.id) ? e.id : accessoryIdForName(e.catalogId, e.accessory);
+    if (!accId || !(e.qty > 0)) continue;
+    upsertBin.run(accId, e.qty, (e.notes || '').trim() || null);
+    const units = Array.isArray(e.damageUnits) ? e.damageUnits : [];
+    for (const u of units.slice(0, e.qty)) insertBinDamage.run(accId, ((u && u.notes) || '').trim() || null);
+  }
+});

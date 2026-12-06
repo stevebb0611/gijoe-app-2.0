@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DB_PATH = path.join(__dirname, '..', 'gijoe_collection.db');
+// GIJOE_DB_PATH points a one-off script or test at a scratch copy instead of the live DB.
+const DB_PATH = process.env.GIJOE_DB_PATH || path.join(__dirname, '..', 'gijoe_collection.db');
 
 const db = new Database(DB_PATH);
 db.pragma('foreign_keys = ON');
