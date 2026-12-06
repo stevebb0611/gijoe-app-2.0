@@ -89,6 +89,8 @@ Instance
                            // lives in the Convention section with its own No. list, and stays out
                            // of retail Unique/Complete tallies. FIGURE_SPLITS.md "Convention checkbox".
   masterCollection: boolean// the Master Collection star (instances.is_master). MASTER_COLLECTION.md.
+  upgrade: boolean         // this starred keeper should be replaced by a better copy (migration 026,
+                           // instances.upgrade_wanted); only on starred copies, cleared on unstar.
   setId: number|null       // which multi-pack set this copy came from (instances.set_id). FIGURE_SETS.md.
   splits: number[]         // parent accessory ids this copy has cut into pieces (migration 022,
                            // instance_accessory_splits). ACCESSORY_GROUPS.md "Splittable accessories".

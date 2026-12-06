@@ -174,6 +174,16 @@ prop/mode of `InventoryView`.
   ticked still counts toward its figure's per-variant target — Master Collection is
   the keeper set, unlike the retail-only Unique/Complete tallies (`FIGURE_SPLITS.md`
   "Convention checkbox"). The page reads every copy (`fvm(cf, 'all')`).
+- **Upgrade wanted** (migration 026, 2026-12-06, was `OPEN_QUESTIONS.md` F14): a keeper
+  that should be replaced by a better copy — e.g. a Viper Pilot whose Cobra logo is worn,
+  or a Tiger Force Frostbite that's complete but has both elbows cracked. Manual flag
+  (`instances.upgrade_wanted`), never suggested from damage data. Set with the small ⇡
+  toggle beside the ★ in the figure modal header, shown only on starred copies;
+  unstarring clears it. The reason lives in that copy's damage map + notes. On this
+  page: that variant's target pill turns **dashed** (to-do), the Need column reads
+  **Upgrade** instead of ✓ Kept, the copy row carries a ⇡, and the filter group gains an
+  **Upgrade** chip. Nothing changes on the Figures page. Natural follow-on: once the
+  better copy is starred, the old one is surplus (`OPEN_QUESTIONS.md` Q24).
 - **Sections follow the Figures page**: series-15 convention figures group under
   **Convention**, and a figure whose letters shipped in different years
   (`variant_lookup.year`) gets one row per year, each with only that year's targets.

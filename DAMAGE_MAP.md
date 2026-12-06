@@ -1,7 +1,10 @@
 # Damage Map — how it works and how to get back to editing it
 
 The Damage Map is the screen where you mark a figure's condition on a picture of the
-figure itself, and it turns those marks into a grade and a holding decision.
+figure itself, and it turns those marks into a grade. (The standalone prototype page also
+shows a *holding decision* — Release candidate / Keep–promote / Hold. That panel was never
+ported to the live app; its live counterpart is the manual ⇡ **upgrade wanted** flag on a
+Master Collection keeper — `MASTER_COLLECTION.md`.)
 
 - **In this project (design source):** `Damage Map.html` at the project root.
 - **In this handoff:** `GI Joe Tracker - Damage Map.html` (identical copy).
@@ -84,7 +87,7 @@ PNG's alpha channel before touching zones.
 ## Grading
 
 Physical demerit is the sum of zone severity weights (1 / 3 / 6) across both views, with
-`broken` capping the overall grade at Fair. The Holding decision panel compares this copy's
+`broken` capping the overall grade at Fair. The prototype-only Holding decision panel compares this copy's
 grade against the best copy on hand and returns Release candidate / Keep–promote / Hold.
 
 ## Change log

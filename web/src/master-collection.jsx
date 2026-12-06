@@ -39,13 +39,13 @@ function targetStats(ents) {
 
 const YEAR_STATS_KEY = 'mc_year_stats_v1';
 const COO_SHORT = { China: 'CN', 'Hong Kong': 'HK', Indonesia: 'ID' };
-const MC_FILTERS = [{ key: 'all', label: 'All' }, { key: 'met', label: 'Target Met' }, { key: 'under', label: 'Under Target' }];
+const MC_FILTERS = [{ key: 'all', label: 'All' }, { key: 'met', label: 'Target Met' }, { key: 'under', label: 'Under Target' }, { key: 'upgrade', label: 'Upgrade' }];
 
 // Figure row + starred-copy accordion — the Figures page's .inv-row /
 // .inv-insts layout (app-inventory.jsx Row), with the Owned/Stock/Missing
 // columns repurposed as Starred/Targets/Need.
 function McRow({ ent, isOpen, onToggle, onOpen }) {
-  const { fig, starred, starredLetters, targets, stats } = ent;
+  const { fig, starred, starredLetters, targets, stats, upgrades } = ent;
   const need = stats.target - stats.met;
   const hasCoo = fig.coo.length > 0;
   const keptCoo = new Set(starred.map((c) => c.coo).filter(Boolean));
@@ -61,7 +61,7 @@ function McRow({ ent, isOpen, onToggle, onOpen }) {
         <span className="inv-owned mc-starred">★{starred.length}</span>
         <span className="inv-stock mc-targets">
           {targets.map((tg) => (
-            <span key={tg.letter} className={"mc-target" + (tg.target > 0 && tg.count >= tg.target ? " is-met" : "")}>
+            <span key={tg.letter} className={"mc-target" + (tg.target > 0 && tg.count >= tg.target ? " is-met" : "") + (tg.upgrade ? " is-upgrade" : "")}>
               {tg.letter && <b>{tg.letter}</b>}{tg.count}/{tg.target}
             </span>
           ))}
@@ -71,7 +71,7 @@ function McRow({ ent, isOpen, onToggle, onOpen }) {
             </span>
           ))}
         </span>
-        <span className={"inv-need" + (need <= 0 ? " is-zero" : "")}>{need <= 0 ? "✓ Kept" : "Need " + need}</span>
+        <span className={"inv-need" + (need <= 0 && !upgrades ? " is-zero" : "")}>{need > 0 ? "Need " + need : upgrades ? "Upgrade" : "✓ Kept"}</span>
         <span className="inv-go">{isOpen ? "▾" : "▸"}</span>
       </button>
       {isOpen && (
@@ -85,7 +85,7 @@ function McRow({ ent, isOpen, onToggle, onOpen }) {
           {starred.map((c) => (
             <button key={c.id} className="inv-inst" onClick={() => onOpen(fig.id, c.id)}>
               <span className="inv-inst__tab">★</span>
-              <span className="inv-inst__id"><span>{titleCase(fig.name)}<VariantBadge letter={c.variant} /> No. {c.no}</span><i>{gradeText(c)}</i></span>
+              <span className="inv-inst__id"><span>{titleCase(fig.name)}<VariantBadge letter={c.variant} /> No. {c.no}{c.upgrade && <span className="mc-upmark" title="Upgrade wanted">⇡</span>}</span><i>{gradeText(c)}</i></span>
               <span className="inv-stock">{hasCoo && <span className={"mc-coo" + (c.coo ? "" : " is-missing")}>{c.coo || "COO"}</span>}<StockBar pct={c.pct} />{LINE.features.fileCards && c.cardOnFile && <span className="inv-fc" title="File card on file">+ File Card</span>}</span>
               <span className={"inv-need" + (c.pct === 100 ? " is-zero" : "")}>{c.pct === 100 ? "✓ Complete" : "Missing " + (c.req - c.own)}</span>
               <span className="inv-go">▸</span>
@@ -150,14 +150,15 @@ function MasterCollectionView({ onNavigate, onAddInstance }) {
       const targets = (fig._vars || []).map((v) => {
         const letter = v.letter || '';
         const count = allCopies.filter((c) => (c.variant || '') === letter && c.masterCollection).length;
-        return { letter, count, target: v.masterTarget || 0 };
+        const upgrade = allCopies.some((c) => (c.variant || '') === letter && c.masterCollection && c.upgrade);
+        return { letter, count, target: v.masterTarget || 0, upgrade };
       }).filter((v) => v.target > 0 || v.count > 0);
-      const ent = { fig, starred, starredLetters, targets };
+      const ent = { fig, starred, starredLetters, targets, upgrades: starred.filter((c) => c.upgrade).length };
       ent.stats = targetStats([ent]);
       return ent;
     })
     .filter(Boolean)
-    .filter((e) => status === 'all' || (status === 'met' ? e.stats.met >= e.stats.target : e.stats.met < e.stats.target))
+    .filter((e) => status === 'all' || (status === 'upgrade' ? e.upgrades > 0 : status === 'met' ? e.stats.met >= e.stats.target : e.stats.met < e.stats.target))
     .sort((a, b) => sortMode === 'az'
       ? a.fig.name.localeCompare(b.fig.name)
       : (yrAsc ? a.fig.year - b.fig.year : b.fig.year - a.fig.year) || a.fig.name.localeCompare(b.fig.name));

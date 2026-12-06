@@ -111,9 +111,6 @@ Showing `instances.id` next to "No. N" was ruled out for this owner (copies aren
 ### Q30. Country of origin × production variant — no data link yet
 `figure_coo` is per figure (54 figures, each with exactly 2 countries), so the schema can't say "variant A was made in Hong Kong". Checked 2026-10-31: only **Keel-Haul v1** has both COO data (China/Hong Kong) and variants (A painted collar stars / B unpainted), with nothing tying a letter to a country and no owned copies. **Eels v1 B**'s variant tell is "no country stamp", but Eels has no `figure_coo` row. **Steel Brigade v1 D** (2026-12-04) is the second case: D.1/D.2 were merged into one D because the only difference was China vs Hong Kong COO. `figure_coo` now lists both for the whole figure (so the picker also shows on A–C/E), and the one owned D copy's COO is blank until the owner checks it. If a variant↔country link turns up, it needs a `variant_id` on `figure_coo` (or a COO column on `variant_lookup`). Owner hasn't asked for that yet.
 
-### F14. Figure "mark for upgrade"
-Idea, not started: a way to flag an owned figure as wanting a condition/completeness upgrade later.
-
 ---
 
 ## Resolved — one-line log
@@ -155,6 +152,7 @@ Kept so existing `Q#`/`F#` citations elsewhere in the repo keep resolving to som
 - **F11/F11.b.** Show Collection Gaps fixed to account for missing production variants, with an inline "⚠ Missing variants" callout on expand.
 - **F12.** Add Figure's incorrect post-commit "copy #N" fixed — the ordinal was removed from the success/summary text entirely.
 - **F13.** Figure display cleanup — dropped borders around version/variant chips; vehicle tag moved inline with the figure name.
+- **F14.** Mark for upgrade built 2026-12-06 — a manual ⇡ **upgrade wanted** flag on a Master Collection keeper (`instances.upgrade_wanted`, migration 026), set beside the ★ in the figure modal (starred copies only, cleared on unstar). Shows on the Master Collection page only: dashed target pill, "Upgrade" in the Need column, ⇡ on the copy row, an Upgrade filter chip. Not suggested from damage data (owner). See `MASTER_COLLECTION.md`.
 - **F15.** Catalog/Ghost Figure View fixed (accessory checklist styling, modal scroll) — **later eliminated entirely, superseded by F26**.
 - **F16.** Add Figure's redundant duplicate commit button removed.
 - **F17.** Country-of-origin tagging built (July 2026) — `figure_coo` + per-instance `instances.country_of_origin`, surfaced in the ghost modal, Add Figure DETAILS, and the owned Detail modal.

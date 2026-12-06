@@ -899,6 +899,7 @@ function InvDetailModal({ catalogId, instId, onClose, onAddInstance }) {
   const setMoc = (v) => JoeStore.updateInstance(cur.id, { moc: v });
   const setConv = (v) => { JoeStore.updateInstance(cur.id, { convention: v }); setEdition(v ? 'convention' : 'retail'); };
   const setMaster = (v) => JoeStore.updateInstance(cur.id, { masterCollection: v });
+  const setUpgrade = (v) => JoeStore.updateInstance(cur.id, { upgrade: v });
   const setCard = (patch) => JoeStore.updateInstance(cur.id, { filecard: { ...filecard, ...patch } });
   const setNotes = (v) => JoeStore.updateInstance(cur.id, { notes: v });
   const setLoc = (v) => JoeStore.updateInstance(cur.id, { loc: v });
@@ -992,6 +993,12 @@ function InvDetailModal({ catalogId, instId, onClose, onAddInstance }) {
             <path d="M8 1.4l1.9 4.2 4.6.5-3.5 3.1 1 4.5L8 11.4l-4 2.3 1-4.5-3.5-3.1 4.6-.5z" strokeLinejoin="round" />
           </svg>
         </button>
+        {raw.masterCollection && (
+          <button type="button" className={"inv-cardhd__upgrade" + (raw.upgrade ? " is-on" : "")}
+                  title="Upgrade wanted" aria-pressed={!!raw.upgrade} onClick={() => setUpgrade(!raw.upgrade)}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3.5M4 7.2 8 3.2l4 4" /></svg>
+          </button>
+        )}
         <label className={"inv-cardhd__moc" + (moc ? " is-on" : "")} title="Mint on Card — sealed & unopened; locks this copy 100% complete">
           <input type="checkbox" checked={moc} onChange={e => setMoc(e.target.checked)} />
           <span className="inv-cardhd__mocbox">{moc ? "\u2713" : ""}</span>
