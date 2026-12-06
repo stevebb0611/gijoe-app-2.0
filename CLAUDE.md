@@ -61,7 +61,7 @@ cd web && npm run dev                    # :5173 with hot reload, proxies /api t
 | `server/catalog.js`, `accessories.js`, `instances.js`, `export-xlsx.js`, `db.js` | API handlers over `gijoe_collection.db` (`better-sqlite3`, WAL mode) |
 | `server/*.mjs` | Reusable owner CLI tools: `add-figure`, `add-figure-set`, `split-release-edition`, `set-accessory-context`, `set-match-key`, `migrate-accessory-groups` (append-only group list), `migrate-file-cards`, `seed`, `backup-db`, `export-catalog-snapshot` |
 | `server/one-off/` | Data fixes already applied to the live DB — kept for provenance, idempotent |
-| `shared/completeness.js` | Completeness/group clustering math used by both server and client |
+| `shared/completeness.js`, `shared/condition-grade.js` | Completeness/group clustering math and the damage-map grade engine, used by both server and client |
 | `shared/line-profile.js`, `shared/lines/gijoe.js` | Line profile: brand, factions + colors, vocabulary, Joe-only feature switches. Never hard-code these in components (`LINE_PROFILES.md`) |
 | `migrations/`, `gijoe_collection.sql` | Numbered schema history + base schema |
 | `gijoe_db_*.csv` (root) | Seed sources `server/seed.mjs` reads. `seed/` is the original handoff copy, used only for cross-checks |

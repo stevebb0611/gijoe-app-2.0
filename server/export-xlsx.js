@@ -14,7 +14,38 @@ import { LINE } from '../shared/line-profile.js';
 import { buildCatalog } from './catalog.js';
 import { getState } from './instances.js';
 import { buildAccessoryCatalog } from './accessories.js';
-import { instWhole, bpForVariant } from '../shared/completeness.js';
+import { instWhole, instPct, bpForVariant } from '../shared/completeness.js';
+import { gradeOf, conditionSummary } from '../shared/condition-grade.js';
+import { FIG_ZONES } from '../web/src/assets/figure-zones.js';
+
+// Copy labels that match the app's "No. N" (store.js figureSummary): per edition —
+// retail copies numbered 1…N, convention copies their own "Conv. 1…" list — pinned
+// copies spliced in at their pinned slot, the rest most-complete first. Returns a Map
+// instance id -> { label, no, edition, whole, pct } plus the copies in display order.
+export function numberCopies(fig, insts) {
+  const bp = fig.blueprint || [];
+  const out = new Map(); const ordered = [];
+  for (const edition of ['retail', 'convention']) {
+    const list = insts.filter((i) => !!i.convention === (edition === 'convention')).map((i) => {
+      const bpv = bpForVariant(bp, i.variant, i.splits, i.convention);
+      return { i, whole: !!(i.moc || instWhole(bpv, i.acc || {})), pct: i.moc ? 100 : instPct(bpv, i.acc || {}) };
+    });
+    const seq = list.filter((c) => c.i.pinnedNo == null).sort((a, b) => (b.whole - a.whole) || (b.pct - a.pct) || (a.i.id - b.i.id));
+    list.filter((c) => c.i.pinnedNo != null).sort((a, b) => (a.i.pinnedNo - b.i.pinnedNo) || (a.i.id - b.i.id))
+      .forEach((c) => seq.splice(Math.min(Math.max(c.i.pinnedNo - 1, 0), seq.length), 0, c));
+    seq.forEach((c, k) => {
+      const v = { label: edition === 'convention' ? `Conv. ${k + 1}` : String(k + 1), no: k + 1, edition, whole: c.whole, pct: c.pct };
+      out.set(c.i.id, v); ordered.push(c.i);
+    });
+  }
+  return { byId: out, ordered };
+}
+// "elbowL" -> "Left elbow", per the copy's body template + view (falls back to the id).
+function zoneLabeler(gender) {
+  const map = new Map();
+  for (const view of ['front', 'rear']) (FIG_ZONES[`${gender}-${view}`] || []).forEach((z) => { if (!map.has(z.id)) map.set(z.id, z.label); });
+  return (id) => map.get(id) || id;
+}
 
 // Excel's own built-in "Good"/"Neutral"/"Bad" conditional-format colors, plus a
 // neutral gray for "not owned" / non-retail bonus rows (which aren't bad, just
@@ -86,6 +117,8 @@ function buildFiguresSheet(wb, catalog, instancesByFigure) {
     { header: 'Owned Variants', key: 'ownedVariants', width: 16 },
     { header: 'Owned Copies', key: 'ownedCopies', width: 13 },
     { header: 'Status', key: 'status', width: 12 },
+    { header: 'Kept', key: 'kept', width: 8 },
+    { header: 'Upgrade Wanted', key: 'upgrade', width: 18 },
     { header: 'Country of Origin', key: 'coo', width: 20 },
     { header: 'Card On File', key: 'card', width: 28 },
     { header: 'Card Color', key: 'cardColor', width: 14 },
@@ -107,38 +140,42 @@ function buildFiguresSheet(wb, catalog, instancesByFigure) {
     const status = insts.length === 0 ? 'unowned' : (wholeCount > 0 ? 'complete' : 'incomplete');
 
     const cooVals = [...new Set(insts.map((i) => i.coo).filter(Boolean))];
+    const nums = numberCopies(fig, insts);
+    const lbl = (inst) => nums.byId.get(inst.id).label;
+    const convCount = insts.filter((i) => i.convention).length;
+    const kept = insts.filter((i) => i.masterCollection);
 
-    const cardVals = insts.map((inst, idx) => {
+    const cardVals = insts.map((inst) => {
       if (!inst.filecard || !inst.filecard.onFile) return null;
       const match = inst.filecard.fileCardId
         ? (fig.fileCards || []).find((fc) => fc.file_card_id === inst.filecard.fileCardId)
         : null;
-      const label = insts.length > 1 ? `Copy ${idx + 1}: ` : '';
+      const label = insts.length > 1 ? `Copy ${lbl(inst)}: ` : '';
       return `${label}${match ? match.file_card_code : 'on file, unidentified'}`;
     }).filter(Boolean);
 
-    const cardColorVals = insts.map((inst, idx) => {
+    const cardColorVals = insts.map((inst) => {
       if (!inst.filecard || !inst.filecard.onFile || !inst.filecard.color) return null;
-      const label = insts.length > 1 ? `Copy ${idx + 1}: ` : '';
+      const label = insts.length > 1 ? `Copy ${lbl(inst)}: ` : '';
       return `${label}${inst.filecard.color}`;
     }).filter(Boolean);
 
-    const cardCutVals = insts.map((inst, idx) => {
+    const cardCutVals = insts.map((inst) => {
       if (!inst.filecard || !inst.filecard.onFile || !inst.filecard.cut) return null;
-      const label = insts.length > 1 ? `Copy ${idx + 1}: ` : '';
+      const label = insts.length > 1 ? `Copy ${lbl(inst)}: ` : '';
       return `${label}${inst.filecard.cut}`;
     }).filter(Boolean);
 
-    const cardGradeVals = insts.map((inst, idx) => {
+    const cardGradeVals = insts.map((inst) => {
       if (!inst.filecard || !inst.filecard.onFile || !inst.filecard.grade) return null;
-      const label = insts.length > 1 ? `Copy ${idx + 1}: ` : '';
+      const label = insts.length > 1 ? `Copy ${lbl(inst)}: ` : '';
       return `${label}${inst.filecard.grade}`;
     }).filter(Boolean);
 
     const noteVals = [];
     if (fig.notes) noteVals.push(fig.notes);
-    insts.forEach((inst, idx) => {
-      if (inst.notes) noteVals.push(insts.length > 1 ? `Copy ${idx + 1}: ${inst.notes}` : inst.notes);
+    insts.forEach((inst) => {
+      if (inst.notes) noteVals.push(insts.length > 1 ? `Copy ${lbl(inst)}: ${inst.notes}` : inst.notes);
     });
 
     let context = RELEASE_CONTEXT_LABEL[fig.releaseContext] || fig.releaseContext;
@@ -155,8 +192,10 @@ function buildFiguresSheet(wb, catalog, instancesByFigure) {
       context,
       knownVariants: knownVariantLetters(fig).join(', '),
       ownedVariants: ownedVariantSummary(insts),
-      ownedCopies: insts.length,
+      ownedCopies: convCount ? `${insts.length - convCount} + ${convCount} conv.` : insts.length,
       status,
+      kept: kept.length || '',
+      upgrade: kept.filter((i) => i.upgrade).map((i) => 'No. ' + lbl(i)).join(', '),
       coo: cooVals.join('; '),
       card: cardVals.join('; '),
       cardColor: cardColorVals.join('; '),
@@ -194,7 +233,8 @@ function buildAccessoriesSheet(wb, catalog, instancesByFigure) {
     }
     const slotLabel = (name) => { const m = name.match(/^(.*?)\s*\(/); return m ? m[1].trim() : name; };
 
-    insts.forEach((inst, idx) => {
+    const nums = numberCopies(fig, insts);
+    nums.ordered.forEach((inst) => {
       const acc = inst.acc || {};
       // Only list accessories this copy's own production variant actually
       // calls for — see bpForVariant + ACCESSORY_GROUPS.md "variant_id".
@@ -203,7 +243,7 @@ function buildAccessoriesSheet(wb, catalog, instancesByFigure) {
         const owned = inst.moc || (acc[name] || 0) > 0;
         const row = ws.addRow({
           figure: figureLabel(fig),
-          copy: idx + 1,
+          copy: nums.byId.get(inst.id).label,
           variant: inst.variant || '',
           accessory: name,
           slot: groupId != null ? slotLabel(groupFirstMember.get(groupId)) : '',
@@ -297,6 +337,53 @@ function buildPartsBinSheet(wb, bin, accById) {
   }
 }
 
+// One row per Master Collection keeper (starred copy) — with grades, the marks behind
+// them and the upgrade flag, so filtering Upgrade Wanted = Yes gives a shopping list.
+function buildMasterCollectionSheet(wb, catalog, instancesByFigure) {
+  const ws = wb.addWorksheet('Master Collection');
+  setupSheet(ws, [
+    { header: 'Figure', key: 'figure', width: 26 },
+    { header: 'Year', key: 'year', width: 8 },
+    { header: 'Variant', key: 'variant', width: 9 },
+    { header: 'Copy #', key: 'copy', width: 9 },
+    { header: 'Physical', key: 'phys', width: 11 },
+    { header: 'Paint', key: 'paint', width: 11 },
+    { header: 'Complete', key: 'complete', width: 10 },
+    { header: 'Upgrade Wanted', key: 'upgrade', width: 15 },
+    { header: 'Condition Marks', key: 'marks', width: 44 },
+    { header: 'Copy Notes', key: 'notes', width: 34 },
+    { header: 'Master Collection Notes', key: 'masterNotes', width: 34 },
+  ]);
+  const rows = [];
+  for (const fig of catalog) {
+    const insts = instancesByFigure.get(fig.id) || [];
+    const kept = insts.filter((i) => i.masterCollection);
+    if (!kept.length) continue;
+    const nums = numberCopies(fig, insts);
+    for (const inst of nums.ordered.filter((i) => i.masterCollection)) {
+      const n = nums.byId.get(inst.id); const g = gradeOf(inst);
+      rows.push({ fig, inst, n, g });
+    }
+  }
+  rows.sort((a, b) => (a.fig.year - b.fig.year) || a.fig.name.localeCompare(b.fig.name) || ((a.n.edition === 'convention') - (b.n.edition === 'convention')) || (a.n.no - b.n.no));
+  for (const { fig, inst, n, g } of rows) {
+    const row = ws.addRow({
+      figure: figureLabel(fig),
+      year: fig.year === 9999 ? 'Special' : fig.year,
+      variant: inst.variant || '',
+      copy: n.label,
+      phys: inst.moc ? 'MOC' : (g.phys || 'Ungraded'),
+      paint: inst.moc ? 'MOC' : (g.paint || 'Ungraded'),
+      complete: n.whole ? 'Yes' : `${n.pct}%`,
+      upgrade: inst.upgrade ? 'Yes' : '',
+      marks: inst.moc ? '' : conditionSummary(inst.marks, zoneLabeler((inst.marks && inst.marks.gender) || 'male')),
+      notes: inst.notes || '',
+      masterNotes: fig.masterNotes || '',
+    });
+    styleRow(row, inst.upgrade ? 'neutral' : n.whole ? 'good' : 'bad');
+  }
+}
+
 export function buildWorkbook() {
   const catalog = buildCatalog();
   const { instances, bin } = getState();
@@ -314,6 +401,7 @@ export function buildWorkbook() {
 
   buildFiguresSheet(wb, catalog, instancesByFigure);
   buildAccessoriesSheet(wb, catalog, instancesByFigure);
+  buildMasterCollectionSheet(wb, catalog, instancesByFigure);
   buildFileCardsSheet(wb, catalog, instancesByFigure);
   buildPartsBinSheet(wb, bin, accById);
 

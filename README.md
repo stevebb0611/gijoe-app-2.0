@@ -30,7 +30,11 @@ restart `npm start` after server edits. Both servers are often already running; 
 ## What's built
 The live app has three pages — **Figures**, **Master Collection**, **Parts Bin** — plus the
 Add Figure overlay, the figure detail modal, and a Tweaks panel (theme, JSON/xlsx export,
-import). Feature specs:
+import). **JSON export ↔ import is a full round-trip** (stars, upgrade flags, pinned order,
+split sheets, per-unit damage notes, Parts Bin, dates added; import replaces the collection in
+one transaction — `importState()` in `server/instances.js`). The **xlsx** workbook has Figures,
+Accessories, Master Collection, File Cards and Parts Bin sheets; its copy numbers match the
+app's "No. N" (convention copies as "Conv. N"). Feature specs:
 
 | Area | Spec |
 |---|---|

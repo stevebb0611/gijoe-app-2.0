@@ -184,6 +184,11 @@ prop/mode of `InventoryView`.
   **Upgrade** instead of ✓ Kept, the copy row carries a ⇡, and the filter group gains an
   **Upgrade** chip. Nothing changes on the Figures page. Natural follow-on: once the
   better copy is starred, the old one is surplus (`OPEN_QUESTIONS.md` Q24).
+- **Export** (2026-12-06): the xlsx has a **Master Collection** sheet — one row per kept copy
+  with Physical/Paint grade, Complete, **Upgrade Wanted**, the condition marks behind the grade
+  ("Cracked: Left elbow, Right elbow") and notes; filter Upgrade Wanted = Yes for a shopping
+  list. The Figures sheet carries **Kept** and **Upgrade Wanted** (copy numbers) columns. The
+  JSON export/import round-trips stars and upgrade flags.
 - **Sections follow the Figures page**: series-15 convention figures group under
   **Convention**, and a figure whose letters shipped in different years
   (`variant_lookup.year`) gets one row per year, each with only that year's targets.

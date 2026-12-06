@@ -87,7 +87,9 @@ PNG's alpha channel before touching zones.
 ## Grading
 
 Physical demerit is the sum of zone severity weights (1 / 3 / 6) across both views, with
-`broken` capping the overall grade at Fair. The prototype-only Holding decision panel compares this copy's
+`broken` capping the overall grade at Fair. The engine lives in `shared/condition-grade.js`
+(moved out of `damage-map.jsx` 2026-12-06) so the app and the Excel export grade copies with
+the same rules; change weights or thresholds there, not in the UI file. The prototype-only Holding decision panel compares this copy's
 grade against the best copy on hand and returns Release candidate / Keep–promote / Hold.
 
 ## Change log
