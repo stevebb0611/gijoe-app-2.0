@@ -422,6 +422,10 @@ function CompleteTile({ t }) {
           <span className="invk__v">{t.wholeCopies}<small>/{t.retailCopies}</small></span><span className="invk__k">All Complete</span>
         </span>
       </span>
+      <svg className="invk-flipmark" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M12.6 6A5 5 0 0 0 3.6 4.6M3.4 10a5 5 0 0 0 9 1.4" />
+        <path d="M13 2.4V6H9.4M3 13.6V10h3.6" />
+      </svg>
     </button>
   );
 }

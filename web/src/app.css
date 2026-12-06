@@ -94,10 +94,12 @@
   .invp-search input::placeholder { color: rgba(255,255,255,.45); }
   .invp-search__x { background: transparent; border: none; color: rgba(255,255,255,.6); cursor: pointer; font-size: 12px; }
   .inv-kpis { display: flex; gap: 8px; }
-  .invk { border: 1.5px solid rgba(255,255,255,.3); padding: 5px 12px; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 84px; }
+  /* One fixed width for every header tile so the row reads as a uniform set; sized to
+     the longest label ("Master Collection") at 10px. */
+  .invk { border: 1.5px solid rgba(255,255,255,.3); padding: 5px 12px; display: flex; flex-direction: column; align-items: center; text-align: center; box-sizing: border-box; width: 102px; }
   .invk__v { font-family: var(--font-display); font-weight: 700; font-size: 20px; line-height: 1; }
   .invk__v small { font-family: var(--font-mono); font-size: 11px; opacity: .55; font-weight: 400; }
-  .invk__k { font-family: var(--font-display); font-weight: 600; font-size: 11px; letter-spacing: .2px; opacity: .6; margin-top: 3px; }
+  .invk__k { font-family: var(--font-display); font-weight: 600; font-size: 10px; letter-spacing: .2px; opacity: .6; margin-top: 3px; white-space: nowrap; }
   /* Master Collection nav chip — same .invk shape/scale as the other three KPIs;
      the gold border + a small corner badge are what set it apart, not extra
      height. See MASTER_COLLECTION.md and app-detail.jsx's MasterBadge. */
@@ -108,16 +110,20 @@
   /* Complete tile (F22) — flips on click like the figure modal's FIGURE/CONDITION
      card. Both faces share one grid cell so the tile sizes to the wider face;
      same Safari z-index backstop as .inv-face. */
-  .invk--flip { background: transparent; cursor: pointer; font: inherit; color: inherit; perspective: 600px; transition: background .12s; }
+  .invk--flip { position: relative; background: transparent; cursor: pointer; font: inherit; color: inherit; perspective: 600px; transition: background .12s; }
   .invk--flip:hover { background: rgba(255,255,255,.08); }
   .invk-flip { display: grid; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.45,.05,.2,1); }
-  .invk--flip.is-flipped .invk-flip { transform: rotateX(180deg); }
+  .invk--flip.is-flipped .invk-flip { transform: rotateY(180deg); }
   .invk-face { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
   .invk-face--front { z-index: 2; }
-  .invk-face--back { transform: rotateX(180deg); z-index: 1; }
+  .invk-face--back { transform: rotateY(180deg); z-index: 1; }
   .invk--flip.is-flipped .invk-face--front { z-index: 1; }
   .invk--flip.is-flipped .invk-face--back { z-index: 2; }
-  @media (prefers-reduced-motion: reduce) { .invk-flip { transition: none; } }
+  /* flip mark — sits outside the turning faces, so it stays put; half-turns on each flip */
+  .invk-flipmark { position: absolute; top: 3px; right: 3px; width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .45; transition: opacity .12s, transform .45s cubic-bezier(.45,.05,.2,1); }
+  .invk--flip:hover .invk-flipmark, .invk--flip:focus-visible .invk-flipmark { opacity: .9; }
+  .invk--flip.is-flipped .invk-flipmark { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: reduce) { .invk-flip, .invk-flipmark { transition: none; } }
 
   /* ===== Master Collection page — Figures-page rows (.ysec / .inv-row / .inv-insts)
      with the Stock column holding per-variant kept/target pills ===== */
