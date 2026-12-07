@@ -171,7 +171,8 @@ every earlier entry in this doc (e.g. Duke's flag, Zartan's stickers).
 
 Note: Claymore/Dial-Tone/Leatherneck/Mainframe/Wet-Suit's Cassette Tape is one shared
 accessory row (`accessories.id` 236) reused across all five figures' blueprints, not five
-separate accessories.
+separate accessories. Since 2026-12-07 it is also `figure_accessories.is_shared`: one cassette per paired pack
+of the five (migration 027, `FIGURE_SETS.md` → Shared pack accessories).
 
 **Status:** ✅ `release_context` set in DB via `server/one-off/set-category-bonus.mjs` and verified
 via `/api/catalog` (Mirage, Rapid-Fire, Tripwire spot-checked), 2026-07-11. Not yet visually

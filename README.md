@@ -315,7 +315,7 @@ Representative sizes: year number ~23px/700 (boxed ink tab) · figure name 16px/
 - `FRONTEND_STANDARDS.md` — architecture, accessibility, performance, code standards.
 - `DAMAGE_MAP.md` — how the damage map works and how to edit its zones/masks.
 - `MASTER_COLLECTION.md` — keeper targets, the per-copy star, and the Master Collection page.
-- `FIGURE_SETS.md` — multi-pack sets (instance-level `set_id`) and the Special Release cards.
+- `FIGURE_SETS.md` — multi-pack sets (instance-level `set_id`), the Special Release cards, and shared pack accessories (instance packs, Q26).
 - `FIGURE_SPLITS.md` — per-figure log of retail vs convention/mail-in edition splits, the per-copy Convention checkbox, and the Q18 collision audit table.
 - `MAIL_RELEASES.md` — mail-in vs mail-order terminology and the per-figure log.
 - `PLANNING.md` — design record for the Parts Bin closest-to-done ranking, starred-keeper protection and the Recommend view (`OPEN_QUESTIONS.md` Q25, built 2026-12-06).

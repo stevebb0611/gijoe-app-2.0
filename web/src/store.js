@@ -277,6 +277,11 @@ export const JoeStore = {
       api('POST', '/api/instances/' + id + '/pack', { partnerFigureId, partnerId });
       refresh(); emit();
     },
+    // this copy leaves its pack (the checklist's "unlink"); set tag kept
+    leavePack(id) {
+      api('POST', '/api/instances/' + id + '/pack/leave');
+      refresh(); emit();
+    },
     moveAcc(fromId, toId, name, count = 1) {
       api('POST', '/api/instances/' + fromId + '/accessory/move', { toInstanceId: toId, name, count });
       refresh(); emit();

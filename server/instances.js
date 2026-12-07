@@ -365,6 +365,9 @@ function leavePack(id) {
   db.prepare('UPDATE instances SET pack_id = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND pack_id IS NOT NULL').run(id);
   prunePacks();
 }
+// The checklist's "unlink": this copy leaves its pack (set tag kept); a pack left
+// with one copy dissolves.
+export const leaveInstancePack = db.transaction((id) => { leavePack(id); });
 const packInstanceRow = db.prepare('SELECT id, figure_id, pack_id, is_convention FROM instances WHERE id = ?');
 const sharedSetStmt = db.prepare(`
   SELECT a.set_id FROM figure_set_members a JOIN figure_set_members b ON b.set_id = a.set_id

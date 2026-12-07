@@ -136,6 +136,11 @@ app.post('/api/instances/:id/pack', (req, res) => {
   res.json({ ok: true });
 });
 
+app.post('/api/instances/:id/pack/leave', (req, res) => {
+  store.leaveInstancePack(+req.params.id);
+  res.json({ ok: true });
+});
+
 app.delete('/api/instances/:id', (req, res) => {
   store.removeInstance(+req.params.id);
   res.status(204).end();
