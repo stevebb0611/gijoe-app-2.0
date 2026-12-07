@@ -30,8 +30,10 @@
 --  Migration 025: figures.has_convention/convention_variant_id, instances.is_convention,
 --    figure_accessories.retail_only ADDED (per-copy Convention checkbox, Q18).
 --  Migration 026: instances.upgrade_wanted ADDED (Master Collection upgrade flag, F14).
+--  Migration 027: instance_packs table + instances.pack_id ADDED (shared pack accessories,
+--    Q26); figure_accessories.is_shared now in use.
 --
---  Synced through migration 026 (verified 2026-12-06 against the live DB:
+--  Synced through migration 027 (verified 2026-12-07 against the live DB:
 --  every table, column, index and view matches). Each later migration in
 --  migrations/ must be mirrored here too — server/seed.mjs builds from this file.
 -- ============================================================
@@ -254,6 +256,9 @@ CREATE TABLE IF NOT EXISTS instances (
                 -- Penney 3-pack). Nullable — most instances aren't part of any set.
                 -- ON DELETE SET NULL (not CASCADE, unlike figure_set_members.set_id) —
                 -- deleting a set definition clears the tag, never deletes the owned copy.
+    pack_id     INTEGER REFERENCES instance_packs(pack_id) ON DELETE SET NULL,
+                -- migration 027: hand-picked pack of copies (one per set member) that
+                -- shares the figure_accessories.is_shared rows — see FIGURE_SETS.md.
     created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
     pinned_no   INTEGER
@@ -327,6 +332,7 @@ CREATE TABLE IF NOT EXISTS figure_accessories (
                       CHECK(release_context IN ('retail', 'convention', 'mail_in', 'bonus', 'retailer_exclusive')),
     is_original       BOOLEAN DEFAULT 1,
     is_shared         BOOLEAN DEFAULT 0,
+                      -- migration 027: owed once per instance pack (Q26, FIGURE_SETS.md)
     quantity_required INTEGER DEFAULT 1,
     notes             TEXT,
     match_key         TEXT,
@@ -482,6 +488,12 @@ CREATE TABLE IF NOT EXISTS figure_set_members (
 );
 CREATE INDEX IF NOT EXISTS idx_fsm_figure ON figure_set_members(figure_id);
 
+-- migration 027: a hand-picked pack of owned copies sharing is_shared accessories
+CREATE TABLE IF NOT EXISTS instance_packs (
+    pack_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    set_id  INTEGER NOT NULL REFERENCES figure_sets(set_id) ON DELETE CASCADE
+);
+
 -- ─────────────────────────────────────────────
 --  WISHLIST
 -- ─────────────────────────────────────────────
@@ -541,6 +553,7 @@ CREATE INDEX IF NOT EXISTS idx_file_cards_series        ON file_cards(series_id)
 CREATE INDEX IF NOT EXISTS idx_instances_figure         ON instances(figure_id);
 CREATE INDEX IF NOT EXISTS idx_instances_variant        ON instances(variant_id);
 CREATE INDEX IF NOT EXISTS idx_instances_set            ON instances(set_id);
+CREATE INDEX IF NOT EXISTS idx_instances_pack           ON instances(pack_id);
 CREATE INDEX IF NOT EXISTS idx_inst_acc_instance        ON instance_accessories(instance_id);
 CREATE INDEX IF NOT EXISTS idx_inst_acc_accessory       ON instance_accessories(accessory_id);
 CREATE INDEX IF NOT EXISTS idx_variant_lookup_figure    ON variant_lookup(figure_id);

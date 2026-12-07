@@ -28,9 +28,6 @@ Name is decided (**"G.I. Joe Collection,"** vintage-ARAH-file-card mark, live ev
 Unresolved: source (own photos vs. catalog imagery — licensing), capture flow (upload, mobile camera), storage (object store + thumbnails), and per-instance vs. per-figure scope. Every image is a placeholder today.
 - 🔭 Parked idea: hover/tap an accessory in the checklist to preview its `image_url` (empty in the current seed) — not scoped, not blocking.
 
-### Q12. Persistence of view state
-Unresolved: which UI state should live in the **URL** (search, filters, expanded years — shareable/bookmarkable) vs. **local prefs** (view mode, sort dir, theme). A recommended split exists in `README.md` but hasn't been decided/built.
-
 ### Q14. Typography / fonts
 Role definitions are settled (display = Oswald, mono = Space Mono; `Patrick Hand` retired from Inventory as dead weight). **Still open:**
 - **Hosting** — move off the Google Fonts CDN (self-host, subset, `font-display: swap`); affects offline/PWA use and FOUT.
@@ -123,6 +120,7 @@ Kept so existing `Q#`/`F#` citations elsewhere in the repo keep resolving to som
 - **Q6.** Taxonomy resolved — 4 factions, Series as primary grouping axis, sub-teams as optional filter, faction hues set. See `TAXONOMY.md`.
 - **Q8.** Undesigned flows resolved/built: Add Figure (3-step modal + MOC flag), Add Instance, the missing-figure catalog-append form, in-modal Edit Notes + editable accessory checklist with live rollup. Bulk operations (multi-select rows) explicitly **dropped** — not worth the complexity for a single-user tool.
 - **Q9.** Mobile scope resolved June 2026 — responsive web now, PWA later, never native; mobile is a property carried from day one. Three habits enforced while building desktop: no hard-coded pixel widths, 44px minimum hit targets, modal→full-screen-sheet on narrow viewports. PWA lands in two independent stages (install-shell manifest first; offline-read service worker only if flea-market use proves painful). Offline **writes**/sync stay out of scope (separate future project, maybe never).
+- **Q12.** View-state persistence built 2026-12-06 — remembered per browser (`web/src/prefs.js`): Tweaks theme (was silently lost on every reload), view modes and sort directions, and each page's search + filters; the current page lives in the URL hash (reload stays put, Back/Forward work); open sections, accordions and modals always reset. Rules in `FRONTEND_STANDARDS.md` → State & persistence.
 - **Q13.** Variant model resolved June 2026 — production-variant layer (character → figure → variant → instance) fully specified, the "unidentified" lifecycle dropped entirely. Full spec: `VARIANTS.md` §7.
 - **Q17a.** Backend built — local Express + `better-sqlite3`, not Next.js/Turso. `server/index.js` + `server/*.js` read/write `gijoe_collection.db` directly.
 - **Q17b.** Vite port built — real Vite build in `web/`, confirmed pixel-identical to the prototype at port time. (The root-level prototype files' dual-maintenance risk flagged here is now closed out: as of 2026-08-16 they carry an explicit "frozen mirror, don't edit" header pointing at their `web/src` counterpart.)

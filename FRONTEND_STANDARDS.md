@@ -84,10 +84,13 @@ Replace unicode glyphs with a real icon library (Lucide/Feather recommended), on
 - Code-split the modal and any heavy secondary flows.
 
 ## State & persistence
-- **URL** (query params): `query`, `status` filter, and the expanded-year set — makes views shareable and back-button-correct. (Sort is currently fixed to year-ascending; add a `sort` param if a sort control is reintroduced.) Use the router or a small URL-state hook.
-- **Local prefs** (localStorage): `view` (list/gallery) and theme.
-- Keep server data in a query cache (TanStack Query or framework equivalent); the inventory is read-heavy with targeted mutations (toggle accessory, add instance, remove copy).
-- Model mutations optimistically where it helps (checking an accessory should feel instant and roll up to completeness live).
+**Collection data** lives in the SQLite DB behind the local API (`web/src/store.js`, sync XHR by design).
+**View state** (decided 2026-12-06, `OPEN_QUESTIONS.md` Q12) splits three ways:
+- **Remembered per browser** (`web/src/prefs.js` → localStorage, keys `gijoe.<page>.<setting>`): the Tweaks theme, Figures List/Gallery + year sort direction, Master Collection Year/A–Z + direction, Parts Bin group-by, and each page's **search text + filter chips/facets**. Plus the Complete tile face and MC Stats toggle (their own keys, earlier).
+- **In the URL:** the current page (`#/parts-bin`, `#/master-collection`; Figures = bare URL) — reload stays put, browser Back/Forward move between pages.
+- **Never remembered:** open year sections (always start collapsed), row accordions, open modals/overlays.
+
+New view state should pick one of these three on purpose: use `usePref` / `usePrefSet` from `prefs.js` for anything remembered, with a validator so a stale stored value (removed option, out-of-range year) falls back to the default. Every storage access is wrapped — a blocked store means defaults, never an error.
 
 ## Responsive
 - Mobile is likely first-class (flea-market use) — confirm scope, then design real mobile patterns: row → stacked card, modal → full-screen sheet, sticky chrome that doesn't eat the viewport, comfortable touch targets. The ≤900px rules in the prototype are a starting rough-in only.

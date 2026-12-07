@@ -19,9 +19,25 @@ const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
   "factionColors": true
 }/*EDITMODE-END*/;
 
+// Current page lives in the URL hash (Q12): reload keeps you on it, and the browser's
+// Back/Forward move between pages. Figures is the bare URL; the others are #/<page>.
+const PAGES = ['figures', 'parts-bin', 'master-collection'];
+const pageFromHash = () => { const h = window.location.hash.replace(/^#\/?/, ''); return PAGES.includes(h) ? h : 'figures'; };
+
 function App() {
   const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
-  const [page, setPage] = React.useState('figures'); // 'figures' | 'parts-bin' | 'master-collection'
+  const [page, setPageState] = React.useState(pageFromHash); // 'figures' | 'parts-bin' | 'master-collection'
+  const setPage = React.useCallback((p) => {
+    if (!PAGES.includes(p)) return;
+    if (p !== pageFromHash()) window.history.pushState(null, '', p === 'figures' ? window.location.pathname + window.location.search : '#/' + p);
+    setPageState(p);
+  }, []);
+  React.useEffect(() => {
+    const sync = () => setPageState(pageFromHash());
+    window.addEventListener('popstate', sync);
+    window.addEventListener('hashchange', sync);
+    return () => { window.removeEventListener('popstate', sync); window.removeEventListener('hashchange', sync); };
+  }, []);
   const [overlay, setOverlay] = React.useState(null); // null | { presetId, presetVariant }
   const fileRef = React.useRef(null);
 

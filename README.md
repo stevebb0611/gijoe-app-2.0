@@ -165,7 +165,7 @@ Centered fixed overlay (`.inv-modal`, 720px wide, grid `230px 1fr`) over a scrim
 ---
 
 ## State Management
-From `InventoryApp` (`inventory-app.jsx`). Recreate as component state or a store; **persist the bold ones to URL** (shareable/back-button) and the rest to local prefs:
+From `InventoryApp` (`inventory-app.jsx`) — prototype list. **As built (2026-12-06, Q12):** the live app remembers view mode, sort direction, search and filters per browser and puts only the current page in the URL; open sections are never remembered. See `FRONTEND_STANDARDS.md` → State & persistence. Original prototype annotations:
 - `view`: `'list' | 'gallery'` *(persist: prefs)*
 - `query`: search string *(persist: URL)*
 - `status`: `'all' | 'incomplete' | 'complete' | 'dupes' | 'gaps'` *(persist: URL)*
