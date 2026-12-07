@@ -113,6 +113,47 @@ set — log that alongside the CLI command in this doc's per-set entry, so the f
 reconstructable from this doc alone. Restart the backend after (`npm start` — no
 hot-reload); the catalog also only loads once per page load, so reload the app tab too.
 
+## Shared pack accessories (migration 027 — `OPEN_QUESTIONS.md` Q26, built 2026-12-07)
+
+Some packs shipped **one** accessory for the whole pack: Tomax & Xamot hang from a single
+Sky Hook + String, and the Special Missions: Brazil box held one cassette for five figures.
+Before this, each brother's list owed his own, so a complete pair needed 2 of each.
+
+**Owner rules (2026-12-07):**
+- A blueprint row flagged `figure_accessories.is_shared` is owed **once per pack**. A unit on
+  any copy in the pack counts for every copy in it.
+- A **pack** (`instance_packs`, `instances.pack_id`) is a hand-picked group of owned copies,
+  one per member figure of the set. The copies are loose on the shelf, so nothing is paired
+  automatically.
+- An **unpaired copy owes its own** shared part, exactly as before. Nothing changes until
+  copies are paired.
+- Pairing **tags each copy's `set_id`** to the set, so the Special Release card fills in.
+  Unpairing leaves the tag. Retagging a copy to another set takes it out of its pack.
+- Convention copies can't be paired. A pack left with one copy (delete, unpair, Convention
+  ticked) dissolves.
+
+**Where it shows:**
+- **Detail modal:** a **PACK** row under the set picker, only on figures with a shared row.
+  It has one select per other set member ("XAMOT No. 3"). A shared part held by a pack-mate
+  counts on this copy's checklist, labelled "on TOMAX No. 2", and is edited on the holder.
+- **Completeness everywhere** (Figures, Master Collection, Excel export) uses the copy's own
+  units plus its pack-mates' shared units: `packBorrowed()` / `withBorrowed()` in
+  `shared/completeness.js`, folded in by `store.js` `figureSummary` (`effAcc`).
+- **Parts Bin:** a pack missing a shared part lists it once, on the anchor copy (lowest
+  figure id, so Tomax / Claymore), so Recommend pulls one hook, not two.
+- **⚖ Rebalance:** a paired copy sits out, like a ★ keeper, because moving its shared part
+  would break the other figure's copy.
+
+**Flagged rows** (`server/one-off/set-shared-pack-rows-q26.mjs`):
+
+| Set | Figures | Shared accessory |
+|---|---|---|
+| 5 · Crimson Guard Commanders (1985) | Tomax v1 (92), Xamot v1 (95) | Sky Hook (A218), String (A1796) |
+| 14 · Special Missions: Brazil (1986) | Claymore v1 (99), Dial-Tone v2 (102), Leatherneck v2 (107), Mainframe v2 (112), Wet-Suit v2 (125) | Special Mission: Brazil Cassette Tape (A236, already `bonus`) |
+
+A new case needs the set to exist here first, then `is_shared = 1` on each member's row for
+that accessory (add it to the one-off and re-run it).
+
 ## Scope discipline
 
 **Do not add an entry here without a real reference or the owner's own physically-owned

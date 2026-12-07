@@ -92,6 +92,9 @@ Instance
   upgrade: boolean         // this starred keeper should be replaced by a better copy (migration 026,
                            // instances.upgrade_wanted); only on starred copies, cleared on unstar.
   setId: number|null       // which multi-pack set this copy came from (instances.set_id). FIGURE_SETS.md.
+  packId: number|null      // hand-picked pack of copies sharing is_shared accessories (migration 027,
+                           // instances.pack_id → instance_packs). A pack-mate's shared unit counts on
+                           // this copy. FIGURE_SETS.md "Shared pack accessories".
   splits: number[]         // parent accessory ids this copy has cut into pieces (migration 022,
                            // instance_accessory_splits). ACCESSORY_GROUPS.md "Splittable accessories".
 

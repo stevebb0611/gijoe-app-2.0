@@ -16,7 +16,9 @@ const ROOT = path.join(__dirname, '..');
 const PORT = process.env.PORT || 3000;
 
 const app = express();
-app.use(express.json());
+// A JSON import carries the whole collection (~540 KB at ~940 copies) — far over
+// express.json()'s 100 KB default, which rejected Tweaks → Import outright.
+app.use(express.json({ limit: '20mb' }));
 
 // Don't serve the raw database/schema/CSV/backup files over HTTP.
 const BLOCKED_EXT = /\.(db|sql|csv|bak)$/i;

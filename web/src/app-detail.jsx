@@ -887,7 +887,7 @@ function InvDetailModal({ catalogId, instId, onClose, onAddInstance }) {
   // travels with it only if that's all the bin has). Keyed by accessory_id.
   const binQtyById = new Map(JoeStore.binEntries().map(e => [e.id, e.qty]));
   const binPullFor = (a) => ({
-    avail: binPullAvail(a, bp, (n) => (raw.acc && raw.acc[n]) || 0, (id) => binQtyById.get(id) || 0),
+    avail: binPullAvail(a, bp, (n) => ((cur && cur.effAcc) || raw.acc || {})[n] || 0, (id) => binQtyById.get(id) || 0), // a pack-mate's shared unit counts (migration 027)
     onPull: () => JoeStore.pullPart(a[2], cur.id, a[0]),
   });
   // Splittable sheets (migration 022): "split ›" on the sheet row cuts it into

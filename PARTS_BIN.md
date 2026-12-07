@@ -79,7 +79,7 @@ needed   = needs.length
 fillable = min(qty, needed)
 shared   = distinct characters in entry.fits > 1
 ```
-The **Fills Gaps** KPI sums `fillable`; **Loose Parts** sums `qty`. (`NEEDS` is derived from instance checklists in production; hand-built in the prototype.) The Parts Bin no longer computes a per-entry surplus — overflow is handled figure-side (see **C** above).
+A shared pack part (migration 027, `FIGURE_SETS.md` → Shared pack accessories) is one need per pack, listed on the pack's anchor copy, never once per copy. The **Fills Gaps** KPI sums `fillable`; **Loose Parts** sums `qty`. (`NEEDS` is derived from instance checklists in production; hand-built in the prototype.) The Parts Bin no longer computes a per-entry surplus — overflow is handled figure-side (see **C** above).
 
 ---
 
