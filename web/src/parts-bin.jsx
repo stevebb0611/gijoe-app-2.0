@@ -114,6 +114,56 @@ function buildSuggestions(bin, NEEDS) {
   return out;
 }
 
+// Q25 B5 — Recommend: owned copies the bin can finish ENTIRELY, each with the pulls
+// that do it. Slot-aware (improves on PLANNING.md's raw-row version): walking copies
+// closest-to-done first, a part is reserved for a copy only if it raises that copy's
+// completeness (JoeData.instOwn) — so a pick-one slot takes ONE option, not all three
+// — and the copy is recommended only if it ends up whole (JoeData.instWhole).
+// Reservations are released when a copy can't be finished, so stock goes to copies
+// that will actually complete. Full deficits are reserved (a qty-2 slot takes 2).
+function buildRecommendations(bin, NEEDS) {
+  const remaining = {}; bin.forEach(e => { remaining[e.id] = e.qty; });
+  const cands = [];
+  for (const id of [...new Set(JoeStore.get().instances.map(i => i.catalogId))]) {
+    const cf = JoeData.CAT_BY_ID.get(id); if (!cf || !(cf.blueprint || []).length) continue;
+    for (const sum of JoeData.editionSummaries(id)) for (const c of sum.copies) {
+      if (c.moc || c.whole) continue;
+      cands.push({ cf, c, edition: sum.edition, owned: sum.owned,
+        bpv: JoeData.bpForVariant(cf.blueprint, c.variant, c.splits, c.convention),
+        key: { remainingGapCount: c.missing.length, masterCollection: !!c.masterCollection, fig: figLabel(cf), catalogId: id, no: c.no, instanceId: c.id } });
+    }
+  }
+  cands.sort((a, b) => needPriority(a.key, b.key));
+  const out = [];
+  for (const k of cands) {
+    let acc = { ...(k.c.acc || {}) };
+    const take = {}; const pulls = [];
+    for (const [name, q, accessoryId] of k.bpv) {
+      const have = acc[name] || 0; if (have >= q) continue;
+      const units = q - have;
+      if ((remaining[accessoryId] || 0) - (take[accessoryId] || 0) < units) continue;
+      const next = { ...acc, [name]: q };
+      if (JoeData.instOwn(k.bpv, next) <= JoeData.instOwn(k.bpv, acc)) continue; // doesn't advance this copy
+      acc = next; take[accessoryId] = (take[accessoryId] || 0) + units; pulls.push({ name, accessoryId, units });
+      if (JoeData.instWhole(k.bpv, acc)) break;
+    }
+    if (!pulls.length || !JoeData.instWhole(k.bpv, acc)) continue;
+    for (const a in take) remaining[a] -= take[a];
+    const ids = new Set(pulls.map(p => p.accessoryId));
+    const alsoNeeded = [...new Set(NEEDS.filter(n => ids.has(n.accessoryId) && n.instanceId !== k.c.id)
+      .sort(needPriority).map(n => n.fig + ' No. ' + n.no))];
+    out.push({ key: k.c.id, instanceId: k.c.id, catalogId: k.cf.id, no: k.c.no, edition: k.edition, owned: k.owned,
+      name: k.cf.name, version: 'v' + k.cf.ver, specialty: k.cf.role || null,
+      year: k.edition === 'convention' ? CONVENTION_SECTION : sectionOf(k.cf),
+      keeper: !!k.c.masterCollection, pulls, alsoNeeded });
+  }
+  return out;
+}
+// Applies one recommendation — one pullPart per unit (each atomic + server-checked).
+function applyRecommendation(r) {
+  r.pulls.forEach(p => { for (let u = 0; u < p.units; u++) JoeStore.pullPart(p.accessoryId, r.instanceId, p.name); });
+}
+
 const FILTERS = [
   { key: 'shared', label: 'Shared' },
   { key: 'single', label: 'Single-use' },
@@ -423,6 +473,48 @@ function RebalanceModal({ figs, onClose }) {
   );
 }
 
+// ============================================================ recommend panel (Q25 B7)
+function RecommendModal({ recs, onClose }) {
+  React.useEffect(() => {
+    const h = (e) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", h); return () => document.removeEventListener("keydown", h);
+  }, [onClose]);
+  return (
+    <div className="modal-back" onClick={onClose}>
+      <div className="modal" onClick={e => e.stopPropagation()}>
+        <div className="modal__top">
+          <span className="mk mk--recommend">✓</span>
+          <div className="modal__title">RECOMMENDED PULLS</div>
+          <button className="modal__x" onClick={onClose}>✕</button>
+        </div>
+        {recs.length === 0
+          ? <div className="rebal-empty">Nothing the bin can finish.</div>
+          : <div className="rebal-list">
+              {recs.map(r => (
+                <div key={r.key} className="rebal-fig rebal-fig--recommend">
+                  <div className="rebal-fig__hd">
+                    <span className="rebal-fig__name">{r.name}<VersionChip version={r.version} /> No. {r.no}{r.keeper && <span className="recommend-star" title="Master Collection">★</span>}</span>
+                    <span className="rebal-fig__meta">{r.specialty ? r.specialty + " · " : ""}{formatYear(r.year)} · ×{r.owned}</span>
+                    <span className="rebal-fig__goal is-recommend">→ whole</span>
+                  </div>
+                  <div className="rebal-fig__kind">FINISHES A COPY</div>
+                  <div className="rebal-moves">
+                    {r.pulls.map((p, i) => (
+                      <span key={i} className="rebal-move">Pull <b>{p.units > 1 ? p.units + "× " : ""}{p.name}</b> from <b>Parts Bin</b> → <b>No. {r.no}</b></span>
+                    ))}
+                  </div>
+                  {r.alsoNeeded.length > 0 && (
+                    <div className="recommend-why">Also needed by: {r.alsoNeeded.slice(0, 3).join(", ")}{r.alsoNeeded.length > 3 ? " +" + (r.alsoNeeded.length - 3) : ""}</div>
+                  )}
+                  <button className="rebal-fig__act" onClick={() => applyRecommendation(r)}>APPLY PULLS</button>
+                </div>
+              ))}
+            </div>}
+      </div>
+    </div>
+  );
+}
+
 // ============================================================ group section
 function GroupSection({ sec, sep, collapsed, toggle, NEEDS, openId, setOpenId, openFigure }) {
   const t = sec.rows.reduce((o, { e, ev }) => { o.pieces += e.qty; o.fills += ev.fillable; return o; }, { pieces: 0, fills: 0 });
@@ -601,6 +693,7 @@ function PartsBin({ onNavigate, onAddInstance }) {
   const [collapsed, setCollapsed] = React.useState(() => new Set());
   const [addOpen, setAddOpen] = React.useState(false);
   const [rebalOpen, setRebalOpen] = React.useState(false);
+  const [recommendOpen, setRecommendOpen] = React.useState(false);
   const [figSel, setFigSel] = React.useState(null); // catalogId whose detail modal is open over the bin
   const openFigure = (id, owned) => owned ? setFigSel(id) : onAddInstance(id, null);
   const [intakeOpen, setIntakeOpen] = React.useState(false); // Ready to Complete starts collapsed every visit
@@ -613,6 +706,7 @@ function PartsBin({ onNavigate, onAddInstance }) {
   });
   const NEEDS = React.useMemo(buildNeeds, [store]);
   const suggestions = buildSuggestions(bin, NEEDS);
+  const recommendations = React.useMemo(() => buildRecommendations(bin, NEEDS), [store]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // figures completable by moving parts between copies, PLUS figures with a
   // damaged unit that a clean bin spare could swap in for — a distinct kind
@@ -697,6 +791,9 @@ function PartsBin({ onNavigate, onAddInstance }) {
             <div className="invk"><span className="invk__v">{fillsTotal}</span><span className="invk__k">Fills Gaps</span></div>
             <button className="invk invk--rebal" onClick={() => setRebalOpen(true)} title="Figures you can improve — move parts between copies, or swap a damaged unit for a clean bin spare">
               <span className="invk__v">{rebalFigs.length}</span><span className="invk__k">Rebalance</span>
+            </button>
+            <button className="invk invk--rebal invk--recommend" onClick={() => setRecommendOpen(true)} title="Recommended pulls">
+              <span className="invk__v">{recommendations.length}</span><span className="invk__k">Recommend</span>
             </button>
             <div className="invk"><span className="invk__v">{totals.qty}</span><span className="invk__k">Loose Parts</span></div>
           </div>
@@ -795,9 +892,10 @@ function PartsBin({ onNavigate, onAddInstance }) {
 
       {addOpen && <AddPartModal onClose={() => setAddOpen(false)} />}
       {rebalOpen && <RebalanceModal figs={rebalFigs} onClose={() => setRebalOpen(false)} />}
+      {recommendOpen && <RecommendModal recs={recommendations} onClose={() => setRecommendOpen(false)} />}
       {figSel != null && <InvDetailModal key={figSel} catalogId={figSel} onClose={() => setFigSel(null)} onAddInstance={onAddInstance} />}
     </div>
   );
 }
 
-export { PartsBin };
+export { PartsBin, buildNeeds, buildRecommendations };

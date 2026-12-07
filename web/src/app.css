@@ -1064,6 +1064,13 @@
   .rebal-fig__act { margin-top: 10px; font-family: var(--font-display); font-weight: 700; font-size: 11px; letter-spacing: 1px; background: var(--ok); color: #fff; border: none; padding: 7px 12px; cursor: pointer; }
   .rebal-fig--partial .rebal-fig__act { background: var(--partial); }
   .rebal-fig--swap .rebal-fig__act { background: var(--damage); }
+  /* Recommend (Q25 B7) — same card shape as Rebalance, keyed to gold (ties to the keeper tiebreak) */
+  .rebal-fig--recommend { border-left-color: var(--gold); }
+  .rebal-fig--recommend .rebal-fig__kind, .rebal-fig__goal.is-recommend { color: var(--gold); }
+  .rebal-fig--recommend .rebal-fig__act { background: var(--gold); color: var(--ink); }
+  .recommend-star { color: var(--gold); margin-left: 6px; font-size: 13px; }
+  .recommend-why { margin-top: 6px; font-family: var(--font-mono); font-size: 10px; color: var(--ink-soft); }
+  .invk--recommend { border-color: var(--gold); }
   .rebal-empty { padding: 40px; text-align: center; color: var(--ink-soft); font-family: var(--font-display); font-size: 16px; letter-spacing: 1px; }
 
   /* toolbar */
@@ -1135,6 +1142,7 @@
   .modal__confirm { font-family: var(--font-display); font-weight: 700; font-size: 13px; letter-spacing: 1px; background: var(--ink); color: var(--paper); border: none; padding: 10px 16px; cursor: pointer; white-space: nowrap; }
   .modal__confirm:disabled { opacity: .4; cursor: not-allowed; }
   .mk--add { color: var(--ok) !important; }
+  .mk--recommend { color: var(--gold) !important; }
 
   /* group sections */
   .grp { display: flex; flex-direction: column; }

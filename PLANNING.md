@@ -1,17 +1,17 @@
 # PLANNING.md — Parts Bin: "closest to completion" priority + starred-copy protection
 
-> Status (2026-12-06): **Part A and Part B's ranking (B0–B4) are built**; the Recommend modal +
-> its tile (B5–B8) **stay planned** (`OPEN_QUESTIONS.md` Q25). Owner decisions at build time:
-> an ⇡ upgrade-wanted keeper is protected and keeps the starred tiebreak like any keeper; B0
-> (skip MOC copies in `buildNeeds()`) had already shipped. Built code: `figState()` in
-> `web/src/app-detail.jsx` (`loose` excludes ★ copies, `excludedWhole`) and `needPriority()` +
-> sorted `evaluate()`/`buildSuggestions()` in `web/src/parts-bin.jsx`. Live-data check at build:
-> 6 contested bin parts changed recipient (e.g. Battle Stand: Destro No. 2, 4 gaps → Snake Eyes
-> No. 1, 1 gap); 43 keepers were eligible to be raided by Rebalance before Part A, none now.
-> **If B5–B8 is picked up:** the "two-half Completeness tile" in B6 is superseded by the uniform
-> 102px header tiles — add a 4th Parts Bin tile ("Recommend") instead; and `buildNeeds()` now
-> walks per-edition summaries (`JoeData.editionSummaries()`), so retail and convention copies
-> rank in their own lists' numbering. This document is the design record. See
+> Status (2026-12-06): **fully built** (`OPEN_QUESTIONS.md` Q25 closed). Part A + Part B
+> ranking (B0–B4) shipped first; the Recommend phase (B5–B8) the same day. Deviations from the
+> plan below: (1) **B5 is slot-aware** — `buildRecommendations()` walks copies closest-to-done
+> first and reserves a part only if it raises that copy's `instOwn`, recommending the copy only
+> if it ends `instWhole`; this fixes the "Known limitations" pick-one-group miss (19 copies
+> found vs 15 with the raw-row approach on live data). (2) **B6's two-half tile is replaced by a
+> 4th uniform Parts Bin tile, "Recommend"** (gold border). (3) An ⇡ upgrade-wanted keeper is
+> protected and keeps the starred tiebreak (owner). (4) Needs/recommendations walk per-edition
+> summaries, so retail and convention copies keep their own "No. N". Code: `figState()`
+> (`web/src/app-detail.jsx`); `needPriority()`, `buildRecommendations()`,
+> `applyRecommendation()`, `RecommendModal` (`web/src/parts-bin.jsx`). Tier 2 stays deferred.
+> This document is the design record. See
 > `OPEN_QUESTIONS.md`/`PARTS_BIN.md` for how this fits the rest of the app's
 > design docs.
 

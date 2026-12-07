@@ -41,7 +41,7 @@ app's "No. N" (convention copies as "Conv. N"). Feature specs:
 | Per-copy instances, damage map + derived grades, manual copy order (`pinned_no`), ⇄ move between copies | `INSTANCE_MODEL.md`, `DAMAGE_MAP.md` |
 | Production variants (A/B/C letters, `[A\|B\|C]` bracket, variant-scoped accessories, per-letter release years → one row per year) | `VARIANTS.md` |
 | Accessory completeness (`group_id` pick-one, `match_key`, `release_context`, splittable sheets) | `PARTS_BIN.md` → *Accessory completeness model*, `ACCESSORY_GROUPS.md` |
-| Parts Bin, ⚖ Rebalance (move / partial / swap-for-clean), Hose Balance, pull from bin | `PARTS_BIN.md` |
+| Parts Bin, ⚖ Rebalance (move / partial / swap-for-clean; never touches ★ keepers), Recommend (copies the bin can finish), closest-to-done routing, Hose Balance, pull from bin | `PARTS_BIN.md`, `PLANNING.md` |
 | Master Collection (star + per-variant targets, year sections) | `MASTER_COLLECTION.md` |
 | Multi-pack sets / Special Release | `FIGURE_SETS.md` |
 | Retail vs convention/mail-in editions, per-copy Convention checkbox + Convention section | `FIGURE_SPLITS.md`, `MAIL_RELEASES.md` |

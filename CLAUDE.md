@@ -74,8 +74,8 @@ cd web && npm run dev                    # :5173 with hot reload, proxies /api t
 resolved log) · `FRONTEND_STANDARDS.md` · `INSTANCE_MODEL.md` · `DAMAGE_MAP.md` ·
 `VARIANTS.md` · `PARTS_BIN.md` · `ACCESSORY_GROUPS.md` · `FIGURE_SPLITS.md` ·
 `FIGURE_SETS.md` · `MAIL_RELEASES.md` · `MASTER_COLLECTION.md` · `FILE_CARDS.md` ·
-`TAXONOMY.md` · `NAVIGATION.md` · `BACKEND_AND_SCALE.md` · `PLANNING.md` (planned,
-unbuilt Parts Bin work — Q25) · `LINE_PROFILES.md` (multi-line groundwork + roadmap).
+`TAXONOMY.md` · `NAVIGATION.md` · `BACKEND_AND_SCALE.md` · `PLANNING.md` (Parts Bin
+priority + Recommend design record — Q25, built) · `LINE_PROFILES.md` (multi-line groundwork + roadmap).
 
 Per-figure data decisions (splits, groups, release context) are logged in the spec
 docs, figure by figure. Check the relevant log before changing a figure's data.
