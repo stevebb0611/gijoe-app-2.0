@@ -210,10 +210,13 @@ function figState(fig) {
   });
   const currentWhole = instances.filter(i => i.whole).length;
 
-  // ---- rebalance runs ONLY over loose (non-MOC) copies — sealed parts can't move,
-  // and a MOC copy is already whole. MOC copies still count toward currentWhole above. ----
-  const loose = copies.filter(c => !c.moc);
-  const mocWhole = owned - loose.length;
+  // ---- rebalance runs ONLY over loose copies — sealed (MOC) parts can't move, and a
+  // Master Collection keeper (★, incl. one flagged ⇡ upgrade wanted) is never raided
+  // for parts or used as a dumping ground (Q25 Part A). Excluded copies still count
+  // toward currentWhole above and toward optimalWhole below if they're already whole —
+  // unlike MOC, a starred copy can be incomplete, so count, don't assume. ----
+  const loose = copies.filter(c => !c.moc && !c.masterCollection);
+  const excludedWhole = copies.filter(c => (c.moc || c.masterCollection) && c.whole).length;
   const looseWhole = loose.filter(c => c.whole).length;
 
   const slots = buildSlots(rebalanceBp);
@@ -221,7 +224,7 @@ function figState(fig) {
   const pool = poolOf(allNames, loose);
   const optimalLoose = slots.length === 0 ? loose.length
     : (loose.length ? Math.min(loose.length, ...slots.map((s) => slotCapacity(s, pool, loose.length))) : 0);
-  const optimalWhole = optimalLoose + mocWhole;
+  const optimalWhole = optimalLoose + excludedWhole;
 
   const target = loose.map(() => ({}));
   if (loose.length) {

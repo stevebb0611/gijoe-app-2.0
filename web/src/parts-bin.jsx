@@ -71,6 +71,9 @@ function buildNeeds() {
           needs.push({
             instanceId: c.id, catalogId: id, no: c.no, fig, accessory: name, accessoryId, missing: q - have,
             pctBefore: c.pct, pctAfter: JoeData.instPct(bpv, accAfter),
+            // Q25 ranking inputs: this copy's total remaining gaps (slot-level, so a
+            // pick-one group counts once) and whether it's a Master Collection keeper.
+            remainingGapCount: c.missing.length, masterCollection: !!c.masterCollection,
           });
         }
       });
@@ -82,8 +85,20 @@ function buildNeeds() {
 
 // match a bin entry (global accessory_id) to the gaps it can fill — any figure
 // using the same accessory_id is compatible, so this is plain id equality.
+// Q25 Part B — who gets a scarce bin part first: the copy closest to done (fewest
+// remaining gaps), then a Master Collection keeper (★, upgrade-wanted ones included),
+// then stable figure/copy order. Was first-found order, i.e. effectively random.
+function needPriority(a, b) {
+  return (a.remainingGapCount - b.remainingGapCount)
+      || (Number(b.masterCollection) - Number(a.masterCollection))
+      || a.fig.localeCompare(b.fig)
+      || (a.catalogId - b.catalogId)
+      || (a.no - b.no)
+      || (a.instanceId - b.instanceId);
+}
+
 function evaluate(entry, NEEDS) {
-  const matched = NEEDS.filter(n => n.accessoryId === entry.id);
+  const matched = NEEDS.filter(n => n.accessoryId === entry.id).sort(needPriority); // "needed by" lists in pull order
   const missingUnits = matched.reduce((s, n) => s + n.missing, 0);
   return { matched, needed: matched.length, fillable: Math.min(entry.qty, missingUnits) };
 }
@@ -92,7 +107,7 @@ function evaluate(entry, NEEDS) {
 function buildSuggestions(bin, NEEDS) {
   const remaining = {}; bin.forEach(e => { remaining[e.id] = e.qty; });
   const out = [];
-  NEEDS.forEach(n => {
+  [...NEEDS].sort(needPriority).forEach(n => {
     const part = bin.find(e => e.id === n.accessoryId && remaining[e.id] > 0);
     if (part) { remaining[part.id] -= 1; out.push({ need: n, partId: part.id, accessory: n.accessory }); }
   });

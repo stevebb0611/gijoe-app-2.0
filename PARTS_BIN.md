@@ -47,6 +47,8 @@ A one-unit counterpart to **B** that doesn't require removing the whole copy. Ev
 ### Rebalance Accessories — entry point lives on the Parts Bin (May 2026)
 Per owner request, the rebalance affordance was **removed from the Inventory header** and **relocated to the Parts Bin header**: a `⚖ REBALANCE` tag (with a count of completable-by-moving figures) opens a panel listing each figure, its move list (*"Move Backpack from No. 3 → No. 1"*), and an APPLY MOVES action. This puts rebalancing where the loose parts live. The Inventory still shows the inline `⚖ REBALANCE` hint on multi-copy rows and the move list inside the row accordion / modal — only the header tag + filter chip moved. (Inventory toolbar chips are now two bracketed groups: **[ Complete · Incomplete ]** and **[ Show Duplicates · Show Collection Gaps ]**.)
 
+**Priority & keeper protection (2026-12-06, `OPEN_QUESTIONS.md` Q25):** when the bin can't fill every copy that wants a part, it goes to the copy **closest to done** — fewest remaining gaps, then a Master Collection keeper, then figure/copy order (`needPriority()`); "needed by" lists show that order. ⚖ Rebalance never moves parts off or onto a starred keeper (it's treated like a MOC copy). Design record: `PLANNING.md`.
+
 **Retail vs convention copies (2026-12-04):** a figure's convention copies (Convention checkbox, migration 025) are their own numbered list, so needs, rebalance and swap-for-clean all run **per edition** (`JoeData.editionSummaries()`): "No. N" matches the Figures page, the two lists never pool parts together, and convention rows read "· Conv.". A convention copy doesn't owe `retail_only` gear, so it's never a pull target for it. Hose Balance tallies every copy.
 
 ---

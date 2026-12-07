@@ -1,7 +1,17 @@
 # PLANNING.md — Parts Bin: "closest to completion" priority + starred-copy protection
 
-> Status: **planned, not yet implemented** (`OPEN_QUESTIONS.md` Q25, re-checked 2026-10-30). This document is the design
-> record; the code changes described below have not been made yet. See
+> Status (2026-12-06): **Part A and Part B's ranking (B0–B4) are built**; the Recommend modal +
+> its tile (B5–B8) **stay planned** (`OPEN_QUESTIONS.md` Q25). Owner decisions at build time:
+> an ⇡ upgrade-wanted keeper is protected and keeps the starred tiebreak like any keeper; B0
+> (skip MOC copies in `buildNeeds()`) had already shipped. Built code: `figState()` in
+> `web/src/app-detail.jsx` (`loose` excludes ★ copies, `excludedWhole`) and `needPriority()` +
+> sorted `evaluate()`/`buildSuggestions()` in `web/src/parts-bin.jsx`. Live-data check at build:
+> 6 contested bin parts changed recipient (e.g. Battle Stand: Destro No. 2, 4 gaps → Snake Eyes
+> No. 1, 1 gap); 43 keepers were eligible to be raided by Rebalance before Part A, none now.
+> **If B5–B8 is picked up:** the "two-half Completeness tile" in B6 is superseded by the uniform
+> 102px header tiles — add a 4th Parts Bin tile ("Recommend") instead; and `buildNeeds()` now
+> walks per-edition summaries (`JoeData.editionSummaries()`), so retail and convention copies
+> rank in their own lists' numbering. This document is the design record. See
 > `OPEN_QUESTIONS.md`/`PARTS_BIN.md` for how this fits the rest of the app's
 > design docs.
 
