@@ -126,6 +126,14 @@ app.post('/api/instances/:id/accessory/unsplit', (req, res) => {
   res.json({ ok: true });
 });
 
+// Instance packs (migration 027, Q26) — body { partnerFigureId, partnerId | null }.
+app.post('/api/instances/:id/pack', (req, res) => {
+  const partnerId = req.body.partnerId == null ? null : +req.body.partnerId;
+  const ok = store.setPackPartner(+req.params.id, +req.body.partnerFigureId, partnerId);
+  if (!ok) return res.status(400).json({ error: 'figures share no set, wrong copy, or a convention copy' });
+  res.json({ ok: true });
+});
+
 app.delete('/api/instances/:id', (req, res) => {
   store.removeInstance(+req.params.id);
   res.status(204).end();

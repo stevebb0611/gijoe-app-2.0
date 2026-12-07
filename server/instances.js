@@ -36,7 +36,7 @@ const instanceRowsStmt = db.prepare(`
   SELECT i.id, i.figure_id AS catalogId, vl.letter AS variant, i.is_moc AS moc, i.is_convention AS convention,
          i.damage AS marks, i.location AS loc, i.notes,
          i.filecard_on_file, i.filecard_id, i.filecard_color, i.filecard_grade, i.filecard_cut, i.country_of_origin AS coo,
-         i.is_master AS masterCollection, i.upgrade_wanted AS upgrade, i.set_id AS setId, i.pinned_no AS pinnedNo,
+         i.is_master AS masterCollection, i.upgrade_wanted AS upgrade, i.set_id AS setId, i.pack_id AS packId, i.pinned_no AS pinnedNo,
          i.created_at
   FROM instances i
   LEFT JOIN variant_lookup vl ON vl.id = i.variant_id
@@ -77,6 +77,8 @@ function shapeInstance(row, accByInstance, damageByInstance, damageUnitsByInstan
     masterCollection: !!row.masterCollection,
     upgrade: !!row.upgrade,
     setId: row.setId || null,
+    // hand-picked pack sharing is_shared accessories (migration 027, Q26)
+    packId: row.packId || null,
     pinnedNo: row.pinnedNo ?? null,
     // parent accessory ids this copy has split into pieces (migration 022)
     splits: splitsByInstance.get(row.id) || [],
@@ -243,7 +245,10 @@ export const updateInstance = db.transaction((id, patch) => {
   if ('loc' in patch) patchFieldsStmt.loc.run((patch.loc || '').trim() || null, id);
   if ('notes' in patch) patchFieldsStmt.notes.run((patch.notes || '').trim() || null, id);
   if ('moc' in patch) patchFieldsStmt.moc.run(patch.moc ? 1 : 0, id);
-  if ('convention' in patch) patchFieldsStmt.convention.run(patch.convention ? 1 : 0, id);
+  if ('convention' in patch) {
+    patchFieldsStmt.convention.run(patch.convention ? 1 : 0, id);
+    if (patch.convention) leavePack(id); // convention copies sit outside the retail packs
+  }
   if ('marks' in patch) patchFieldsStmt.marks.run(patch.marks ? JSON.stringify(patch.marks) : null, id);
   if ('masterCollection' in patch) patchFieldsStmt.masterCollection.run(patch.masterCollection ? 1 : 0, patch.masterCollection ? 1 : 0, id); // unstarring clears upgrade
   if ('upgrade' in patch) patchFieldsStmt.upgrade.run(patch.upgrade ? 1 : 0, id);
@@ -253,7 +258,11 @@ export const updateInstance = db.transaction((id, patch) => {
     if (row) setInstanceVariant.run(resolveVariantId(row.figure_id, patch.variant), id);
   }
   if ('coo' in patch) setInstanceCoo.run(patch.coo || null, id);
-  if ('setId' in patch) setInstanceSet.run(patch.setId || null, id);
+  if ('setId' in patch) {
+    setInstanceSet.run(patch.setId || null, id);
+    const pack = db.prepare('SELECT p.set_id FROM instances i JOIN instance_packs p ON p.pack_id = i.pack_id WHERE i.id = ?').get(id);
+    if (pack && pack.set_id !== (patch.setId || null)) leavePack(id); // retagged to another set → out of the pack
+  }
   if ('filecard' in patch) {
     db.prepare('UPDATE instances SET filecard_on_file = ?, filecard_id = ?, filecard_color = ?, filecard_grade = ?, filecard_cut = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
       .run(patch.filecard.onFile ? 1 : 0, patch.filecard.fileCardId || null, patch.filecard.color || null, patch.filecard.grade || null, patch.filecard.cut || null, id);
@@ -333,9 +342,64 @@ export function setInstanceAccessoryDamageUnitNotes(instanceId, unitId, notes) {
   return true;
 }
 
-export function removeInstance(id) {
+export const removeInstance = db.transaction((id) => {
   db.prepare('DELETE FROM instances WHERE id = ?').run(id);
+  prunePacks(); // a pack left with one copy dissolves
+});
+
+// ---------------------------------------------------------------------------
+// Instance packs (migration 027, OPEN_QUESTIONS.md Q26) — a hand-picked group of
+// owned copies, one per member figure of a figure set, that shares the set's
+// figure_accessories.is_shared rows (Tomax & Xamot's one Sky Hook + String). The
+// unit stays on whichever copy holds it; the client credits its pack-mates
+// (packBorrowed in shared/completeness.js). Pairing also tags every member's
+// set_id; unpairing leaves the tag. A pack always has 2+ copies — prunePacks()
+// dissolves any that drop below.
+// ---------------------------------------------------------------------------
+function prunePacks() {
+  db.prepare(`UPDATE instances SET pack_id = NULL WHERE pack_id IN (
+    SELECT pack_id FROM instances WHERE pack_id IS NOT NULL GROUP BY pack_id HAVING COUNT(*) < 2)`).run();
+  db.prepare('DELETE FROM instance_packs WHERE pack_id NOT IN (SELECT pack_id FROM instances WHERE pack_id IS NOT NULL)').run();
 }
+function leavePack(id) {
+  db.prepare('UPDATE instances SET pack_id = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND pack_id IS NOT NULL').run(id);
+  prunePacks();
+}
+const packInstanceRow = db.prepare('SELECT id, figure_id, pack_id, is_convention FROM instances WHERE id = ?');
+const sharedSetStmt = db.prepare(`
+  SELECT a.set_id FROM figure_set_members a JOIN figure_set_members b ON b.set_id = a.set_id
+  WHERE a.figure_id = ? AND b.figure_id = ? ORDER BY a.set_id LIMIT 1
+`);
+
+// Set (partnerId) or clear (null) this copy's pack-mate for one other member figure.
+// Returns false when the two figures share no set, a copy is missing or wrong-figure,
+// or either copy is a convention copy.
+export const setPackPartner = db.transaction((instanceId, partnerFigureId, partnerId) => {
+  const inst = packInstanceRow.get(instanceId);
+  if (!inst || inst.figure_id === partnerFigureId) return false;
+  const set = sharedSetStmt.get(inst.figure_id, partnerFigureId);
+  if (!set) return false;
+  const mateIn = (packId) => db.prepare('SELECT id FROM instances WHERE pack_id = ? AND figure_id = ?').all(packId, partnerFigureId);
+  if (partnerId == null) {
+    if (inst.pack_id) for (const m of mateIn(inst.pack_id)) leavePack(m.id);
+    return true;
+  }
+  const partner = packInstanceRow.get(partnerId);
+  if (!partner || partner.figure_id !== partnerFigureId || partner.is_convention || inst.is_convention) return false;
+  let packId = inst.pack_id;
+  const cur = packId && db.prepare('SELECT set_id FROM instance_packs WHERE pack_id = ?').get(packId);
+  if (!cur || cur.set_id !== set.set_id) {
+    if (packId) leavePack(instanceId);
+    packId = db.prepare('INSERT INTO instance_packs (set_id) VALUES (?)').run(set.set_id).lastInsertRowid;
+  }
+  // one copy per member figure: the pick replaces any earlier mate of that figure
+  for (const m of mateIn(packId)) if (m.id !== partnerId) db.prepare('UPDATE instances SET pack_id = NULL WHERE id = ?').run(m.id);
+  const join = db.prepare('UPDATE instances SET pack_id = ?, set_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+  join.run(packId, set.set_id, instanceId);
+  join.run(packId, set.set_id, partnerId); // leaves its old pack, if any
+  prunePacks();
+  return true;
+});
 
 // ---------------------------------------------------------------------------
 // Parts Bin — global loose-accessory stock (accessory_inventory). Simplification
@@ -658,7 +722,7 @@ export const moveInstanceAccessory = db.transaction((fromInstanceId, toInstanceI
 });
 
 export function clearAll() {
-  db.exec('DELETE FROM instances; DELETE FROM accessory_inventory; DELETE FROM bin_damage;');
+  db.exec('DELETE FROM instances; DELETE FROM instance_packs; DELETE FROM accessory_inventory; DELETE FROM bin_damage;');
 }
 
 // Restore a JSON export (Tweaks → Import): wipes copies + Parts Bin, then rebuilds them
@@ -669,7 +733,16 @@ export function clearAll() {
 // left untouched.
 export const importState = db.transaction(({ instances = [], bin = [] }) => {
   clearAll();
-  for (const inst of instances) createInstance(inst);
+  const packs = new Map(); // exported packId -> [{ id: new instance id, setId }]
+  for (const inst of instances) {
+    const id = createInstance(inst);
+    if (inst.packId && inst.setId) (packs.get(inst.packId) || packs.set(inst.packId, []).get(inst.packId)).push({ id, setId: inst.setId });
+  }
+  for (const members of packs.values()) {
+    if (members.length < 2) continue;
+    const packId = db.prepare('INSERT INTO instance_packs (set_id) VALUES (?)').run(members[0].setId).lastInsertRowid;
+    for (const m of members) db.prepare('UPDATE instances SET pack_id = ? WHERE id = ?').run(packId, m.id);
+  }
   for (const e of bin) {
     const accId = Number.isInteger(e.id) ? e.id : accessoryIdForName(e.catalogId, e.accessory);
     if (!accId || !(e.qty > 0)) continue;

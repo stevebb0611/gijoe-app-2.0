@@ -3,7 +3,7 @@
 // functions over plain arrays/objects only — no DOM/XHR/Node dependencies — so
 // the same file imports cleanly from both a Vite bundle and a Node ESM module.
 //
-// Blueprint items are [name, quantity_required, accessory_id, group_id, release_context, match_key, color, variantLetter, splitOf, retailOnly].
+// Blueprint items are [name, quantity_required, accessory_id, group_id, release_context, match_key, color, variantLetter, splitOf, retailOnly, shared].
 // Three axes restructure the flat list (see PARTS_BIN.md "Accessory completeness model" + ACCESSORY_GROUPS.md):
 //   group_id    — interchangeable variants ("own any one" satisfies the slot)
 //   match_key   — when 2+ group_id slots have members sharing a match_key, those
@@ -36,6 +36,36 @@ export function bpForVariant(bp, variantLetter, splits, convention) {
   return (bp || []).filter((a) => (!a[7] || a[7] === variantLetter)
     && (a[8] ? split.has(a[8]) : !split.has(a[2]))
     && !(convention && a[9]));
+}
+// shared (index 10, migration 027) marks a part a multi-pack shipped ONE of for the
+// whole pack (Tomax & Xamot's Sky Hook + String). A copy paired into an instance pack
+// (instances.pack_id) is credited with its pack-mates' units of that accessory; an
+// unpaired copy owes its own. Like bpForVariant this is per copy, so callers fold it in
+// first: pass withBorrowed(acc, packBorrowed(bp, mates)) as `acc` to the functions below.
+// `mates` = [{ id, bp, acc }] — each pack-mate's id, own (variant-scoped) blueprint and
+// own units. Names can differ between figures, so rows are matched by accessory_id.
+// Returns { name: { units, from: [mate ids holding it] } } for this copy's shared rows.
+export function packBorrowed(bp, mates) {
+  const out = {};
+  if (!mates || !mates.length) return out;
+  for (const a of bp || []) {
+    if (!a[10]) continue;
+    let units = 0; const from = [];
+    for (const m of mates) {
+      const row = (m.bp || []).find((r) => r[2] === a[2] && r[10]);
+      const n = row ? (m.acc && m.acc[row[0]]) || 0 : 0;
+      if (n > 0) { units += n; from.push(m.id); }
+    }
+    if (units > 0) out[a[0]] = { units, from };
+  }
+  return out;
+}
+export function withBorrowed(acc, borrowed) {
+  const keys = Object.keys(borrowed || {});
+  if (!keys.length) return acc || {};
+  const out = { ...(acc || {}) };
+  keys.forEach((n) => { out[n] = (out[n] || 0) + borrowed[n].units; });
+  return out;
 }
 export function clusterBlueprint(bp) {
   const retail = (bp || []).filter((a) => !a[4] || a[4] === 'retail');
