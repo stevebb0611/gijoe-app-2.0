@@ -29,7 +29,7 @@
 import { gradeOf as sharedGradeOf } from '../../shared/condition-grade.js';
 import {
   clusterBlueprint, bpReq, instOwn, instPct, instWhole,
-  groupLabel, optLabel, accDamagePct, missingList, bpForVariant,
+  groupLabel, optLabel, accDamagePct, missingList, bpForVariant, packBorrowed, withBorrowed,
 } from '../../shared/completeness.js';
 
 function api(method, url, body) {
@@ -92,6 +92,22 @@ const inEdition = (i, edition) => edition === 'all' || !!i.convention === (editi
 function ownedCount(catalogId, variant, edition = 'retail') {
   return state.instances.filter(i => i.catalogId === catalogId && (variant == null || i.variant === variant) && inEdition(i, edition)).length;
 }
+// Instance packs (migration 027, Q26): the copy's pack-mates, each with its own
+// variant-scoped blueprint + units, for packBorrowed() (shared/completeness.js).
+function packMatesOf(i) {
+  if (!i.packId) return [];
+  return state.instances.filter(m => m.packId === i.packId && m.id !== i.id).map(m => {
+    const mf = CAT_BY_ID.get(m.catalogId);
+    return { id: m.id, catalogId: m.catalogId, bp: bpForVariant(mf ? mf.blueprint : [], m.variant, m.splits, m.convention), acc: m.acc || {} };
+  });
+}
+// A copy's units plus whatever its pack-mates hold of a shared part — the `acc` every
+// completeness call should see. `own` stays the copy's own, editable units.
+function effectiveAcc(i, bpv) {
+  const mates = packMatesOf(i);
+  const borrowed = packBorrowed(bpv, mates);
+  return { mates, borrowed, acc: withBorrowed(i.acc || {}, borrowed) };
+}
 // per-figure summary used by the inventory rows — one edition's copies only
 function figureSummary(catalogId, edition = 'retail') {
   const fig = CAT_BY_ID.get(catalogId); if (!fig) return null;
@@ -103,6 +119,7 @@ function figureSummary(catalogId, edition = 'retail') {
     // (e.g. Blocker v1 B's Visor doesn't apply to a v1 A copy) — see
     // bpForVariant (shared/completeness.js) and ACCESSORY_GROUPS.md "variant_id".
     const bpv = bpForVariant(bp, i.variant, i.splits, i.convention);
+    const eff = effectiveAcc(i, bpv);
     const req = bpReq(bpv);
     // The file card does NOT gate completeness — it's a separate notation.
     // (A sealed/MOC copy carries its card on the backer, so it reads as on file.)
@@ -111,9 +128,13 @@ function figureSummary(catalogId, edition = 'retail') {
     return {
       id: i.id, variant: i.variant, coo: i.coo, loc: i.loc, notes: i.notes, moc, convention: !!i.convention,
       phys, paint, acc, accDamage: i.accDamage || {}, cardOnFile: card, masterCollection: !!i.masterCollection, upgrade: !!i.upgrade,
-      own: moc ? req : instOwn(bpv, acc), req,
-      pct: moc ? 100 : instPct(bpv, acc), whole: moc ? true : instWhole(bpv, acc),
-      missing: moc ? [] : missingList(bpv, acc),
+      own: moc ? req : instOwn(bpv, eff.acc), req,
+      pct: moc ? 100 : instPct(bpv, eff.acc), whole: moc ? true : instWhole(bpv, eff.acc),
+      missing: moc ? [] : missingList(bpv, eff.acc),
+      // pack (migration 027): borrowed = { name: {units, from: [mate ids]} } for shared
+      // rows covered by a pack-mate; effAcc = acc + borrowed
+      packId: i.packId || null, setId: i.setId || null, packMates: eff.mates.map(m => ({ id: m.id, catalogId: m.catalogId })),
+      borrowed: eff.borrowed, effAcc: eff.acc,
       pinnedNo: i.pinnedNo ?? null,
       splits: i.splits || [],
     };
@@ -250,6 +271,12 @@ export const JoeStore = {
     },
     // moves `count` units of an accessory from this instance to another owned
     // copy of the same figure — manual counterpart to the ⚖ rebalance engine
+    // pairs this copy with one copy of another set member (partnerId), or clears
+    // that member's slot (null) — instance packs, migration 027 / Q26
+    setPackPartner(id, partnerFigureId, partnerId) {
+      api('POST', '/api/instances/' + id + '/pack', { partnerFigureId, partnerId });
+      refresh(); emit();
+    },
     moveAcc(fromId, toId, name, count = 1) {
       api('POST', '/api/instances/' + fromId + '/accessory/move', { toInstanceId: toId, name, count });
       refresh(); emit();
@@ -373,4 +400,4 @@ export const JoeStore = {
       return false;
     },
   };
-export const JoeData = { CAT, CAT_BY_ID, ACC, ACC_BY_ID, bpReq, instOwn, instPct, instWhole, accDamagePct, clusterBlueprint, bpForVariant, groupLabel, optLabel, instancesOf, ownedCount, figureSummary, editionSummaries, totals, masterTotals, setProgress, setSlots, ALL_SETS };
+export const JoeData = { CAT, CAT_BY_ID, ACC, ACC_BY_ID, bpReq, instOwn, instPct, instWhole, accDamagePct, clusterBlueprint, bpForVariant, packBorrowed, withBorrowed, effectiveAcc, groupLabel, optLabel, instancesOf, ownedCount, figureSummary, editionSummaries, totals, masterTotals, setProgress, setSlots, ALL_SETS };

@@ -46,6 +46,12 @@ function useStore() {
   return JoeStore.get();
 }
 
+// Instance packs (migration 027, Q26): a shared part a pack is missing is owed once —
+// by its anchor copy (lowest catalog id, then lowest copy id) — so the bin is asked
+// for one Sky Hook per Tomax/Xamot pair, not two. A pulled unit then covers every mate.
+const packAnchor = (c, catalogId) => !c.packMates.some(m => m.catalogId < catalogId || (m.catalogId === catalogId && m.id < c.id));
+const owesRow = (c, catalogId, row) => !(row[10] && c.packId && !packAnchor(c, catalogId));
+
 // ---- reverse-lookup: which owned copies are missing which parts ----
 function buildNeeds() {
   const needs = [];
@@ -62,13 +68,15 @@ function buildNeeds() {
       // A copy only "needs" what its own production variant actually calls
       // for — see bpForVariant + ACCESSORY_GROUPS.md "variant_id".
       const bpv = JoeData.bpForVariant(bp, c.variant, c.splits, c.convention);
-      bpv.forEach(([name, q, accessoryId]) => {
-        const have = (c.acc && c.acc[name]) || 0;
-        if (have < q) {
+      bpv.forEach((row) => {
+        const [name, q, accessoryId] = row;
+        // effAcc counts a shared part a pack-mate holds (migration 027)
+        const have = (c.effAcc && c.effAcc[name]) || 0;
+        if (have < q && owesRow(c, id, row)) {
           // One pull only ever advances units_owned by 1 (server/instances.js
           // pullPart) — pctAfter reflects that single unit, not the full
           // remaining deficit, so it matches what clicking the row actually does.
-          const accAfter = { ...c.acc, [name]: have + 1 };
+          const accAfter = { ...c.effAcc, [name]: have + 1 };
           needs.push({
             instanceId: c.id, catalogId: id, no: c.no, fig, accessory: name, accessoryId, missing: q - have,
             pctBefore: c.pct, pctAfter: JoeData.instPct(bpv, accAfter),
@@ -137,10 +145,11 @@ function buildRecommendations(bin, NEEDS) {
   cands.sort((a, b) => needPriority(a.key, b.key));
   const out = [];
   for (const k of cands) {
-    let acc = { ...(k.c.acc || {}) };
+    let acc = { ...(k.c.effAcc || k.c.acc || {}) };
     const take = {}; const pulls = [];
-    for (const [name, q, accessoryId] of k.bpv) {
-      const have = acc[name] || 0; if (have >= q) continue;
+    for (const row of k.bpv) {
+      const [name, q, accessoryId] = row;
+      const have = acc[name] || 0; if (have >= q || !owesRow(k.c, k.cf.id, row)) continue;
       const units = q - have;
       if ((remaining[accessoryId] || 0) - (take[accessoryId] || 0) < units) continue;
       const next = { ...acc, [name]: q };

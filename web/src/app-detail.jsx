@@ -205,7 +205,7 @@ function figState(fig) {
     const bpv = bpForVariant(bp, c.variant, c.splits, c.convention);
     return {
       id: c.id, no: c.no, own: c.own, req: c.req, pct: c.pct, whole: c.whole, missing: c.missing, moc: !!c.moc,
-      have: c.moc ? bpv.map(([, q]) => q) : bpv.map(([n, q]) => Math.min(c.acc[n] || 0, q)),
+      have: c.moc ? bpv.map(([, q]) => q) : bpv.map(([n, q]) => Math.min((c.effAcc || c.acc)[n] || 0, q)),
     };
   });
   const currentWhole = instances.filter(i => i.whole).length;
@@ -214,9 +214,12 @@ function figState(fig) {
   // Master Collection keeper (★, incl. one flagged ⇡ upgrade wanted) is never raided
   // for parts or used as a dumping ground (Q25 Part A). Excluded copies still count
   // toward currentWhole above and toward optimalWhole below if they're already whole —
-  // unlike MOC, a starred copy can be incomplete, so count, don't assume. ----
-  const loose = copies.filter(c => !c.moc && !c.masterCollection);
-  const excludedWhole = copies.filter(c => (c.moc || c.masterCollection) && c.whole).length;
+  // unlike MOC, a starred copy can be incomplete, so count, don't assume.
+  // A copy in an instance pack (migration 027, Q26) sits out the same way: its shared
+  // part covers a pack-mate, so moving it would break the other figure's copy. ----
+  const sitsOut = (c) => c.moc || c.masterCollection || !!c.packId;
+  const loose = copies.filter(c => !sitsOut(c));
+  const excludedWhole = copies.filter(c => sitsOut(c) && c.whole).length;
   const looseWhole = loose.filter(c => c.whole).length;
 
   const slots = buildSlots(rebalanceBp);
@@ -561,10 +564,13 @@ function binPullAvail(a, bp, ownedOf, binQty) {
 // pulled/onUndo is Add Figure's held-until-Finalize state, shown as a
 // "N from bin · undo" note instead (the modal pulls immediately, so never
 // passes it).
-function AccItem({ name, req, checked, onSet, color, tag, moveTargets, onMove, onSwapToBin, binPull, split,
+// held (optional) — { units, label }: a shared part a pack-mate holds (migration 027,
+// Q26). It counts toward this row; the boxes stay this copy's own units.
+function AccItem({ name, req, checked, onSet, color, tag, moveTargets, onMove, onSwapToBin, binPull, split, held,
                     dmgChecked, dmgOnSet, dmgNotes, dmgOnSetNotes, dmgUnitNotes, dmgOnSetUnitNotes, dmgExtra }) {
   const { cells, cols, rows, own } = boxCells(name, req, checked, onSet, false);
-  const done = own >= req;
+  const heldUnits = held ? held.units : 0;
+  const done = own + heldUnits >= req;
   const hasDmg = dmgChecked != null;
   const dmgCount = hasDmg ? dmgChecked.reduce((s, c) => s + (c ? 1 : 0), 0) : 0;
   // dmgChecked can be shorter than own — Add Figure excludes units held as
@@ -610,9 +616,10 @@ function AccItem({ name, req, checked, onSet, color, tag, moveTargets, onMove, o
             <button type="button" className="acc__bin-pull" title={split.title} onClick={split.onClick}>{split.label}</button>
           </span>
         )}
+        {heldUnits > 0 && <span className="acc__bin"><span className="acc__bin-held">on {held.label}</span></span>}
       </span>
       <div className="acc__boxes" style={{ gridTemplateColumns: "repeat(" + cols + ", 22px)" }}>{cells}</div>
-      <span className="acc__count">{own}/{req}</span>
+      <span className="acc__count">{Math.min(own + heldUnits, Math.max(req, own))}/{req}</span>
       {hasDmg && (
         <span className="acc__dmg">
           <button ref={dmgBtnRef} type="button" className={"acc__dmgbtn" + (dmgOpen ? " is-on" : "") + (dmgCount > 0 ? " has-damage" : "")} disabled={!canDmg}
@@ -912,6 +919,21 @@ function InvDetailModal({ catalogId, instId, onClose, onAddInstance }) {
   const moveTo = (no) => { JoeStore.updateInstance(cur.id, { pinnedNo: no }); setReorderOpen(false); };
   const setCoo = (country) => JoeStore.updateInstance(cur.id, { coo: country });
   const setSetId = (setId) => JoeStore.updateInstance(cur.id, { setId });
+  // Instance packs (migration 027, Q26): offered when this figure has a shared row
+  // (one Sky Hook for a Tomax/Xamot pair). One picker per other member of the set;
+  // picking a copy pairs the two and tags both to the set.
+  const copyLabel = (catalogId, id) => {
+    const mf = JoeData.CAT_BY_ID.get(catalogId);
+    const c = (JoeData.figureSummary(catalogId, 'retail') || { copies: [] }).copies.find((x) => x.id === id);
+    return (mf ? mf.name : '?') + (c ? ' No. ' + c.no : '');
+  };
+  const packSet = !conv && fig.blueprint.some((r) => r[10]) ? (fig.sets.find((s) => s.setId === raw.setId) || fig.sets[0]) : null;
+  const packMembers = packSet ? JoeData.setSlots(packSet.setId).filter((m) => m.figureId !== catalogId) : [];
+  const mateOf = (figureId) => ((cur && cur.packMates) || []).find((m) => m.catalogId === figureId);
+  const heldFor = (a) => {
+    const b = cur && cur.borrowed && cur.borrowed[a[0]];
+    return b ? { units: b.units, label: b.from.map((id) => { const m = (cur.packMates || []).find((x) => x.id === id); return m ? copyLabel(m.catalogId, id) : ''; }).join(', ') } : null;
+  };
   const setMarks = (val) => {
     const pg = physicalGrade(val), pt = paintGrade(val);
     JoeStore.updateInstance(cur.id, { marks: val, phys: pg.zones ? pg.grade : null, paint: pt.zones ? pt.grade : null });
@@ -1092,6 +1114,25 @@ function InvDetailModal({ catalogId, instId, onClose, onAddInstance }) {
                       {fig.sets.map((s) => <option key={s.setId} value={s.setId}>{s.name}</option>)}
                     </select>
                   )}
+                  {packMembers.length > 0 && (
+                    <div className="inv-modal__pack">
+                      <span className="inv-modal__packlab">PACK</span>
+                      {packMembers.map((m) => {
+                        const mate = mateOf(m.figureId);
+                        const opts = (JoeData.figureSummary(m.figureId, 'retail') || { copies: [] }).copies;
+                        return (
+                          <select key={m.figureId} className="inv-modal__setpick" value={mate ? mate.id : ''}
+                                  onChange={(e) => JoeStore.setPackPartner(cur.id, m.figureId, e.target.value ? +e.target.value : null)}>
+                            <option value="">{m.name} —</option>
+                            {opts.map((c) => {
+                              const other = c.packId && c.packId !== cur.packId;
+                              return <option key={c.id} value={c.id}>{m.name} No. {c.no}{other ? ' · paired' : ''}</option>;
+                            })}
+                          </select>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
                 <CompRing pct={ringPct} size={84} neutral damagedPct={dmgShare} />
                 {!moc && !liveWhole && <div className="inv-modal__ringlab">COMPLETENESS</div>}
@@ -1139,7 +1180,7 @@ function InvDetailModal({ catalogId, instId, onClose, onAddInstance }) {
                                               onSet={(n) => setUnit(a[0], n)}
                                               {...dmgPropsFor(a[0])}
                                               moveTargets={moveTargetsFor(a)} onMove={(destId, qty) => moveUnit(a[0], destId, qty)}
-                                              onSwapToBin={() => swapUnitToBin(a[0])} binPull={binPullFor(a)} split={splitFor(a)} />
+                                              onSwapToBin={() => swapUnitToBin(a[0])} binPull={binPullFor(a)} split={splitFor(a)} held={heldFor(a)} />
                                    )}
                                    renderOption={(a, o) => (
                                      <AccItem key={a[0]} name={o && o.short ? o.short : JoeData.optLabel(a[0])} req={a[1]} color={a[6]} tag={o && o.short ? null : a[5]}
@@ -1147,7 +1188,7 @@ function InvDetailModal({ catalogId, instId, onClose, onAddInstance }) {
                                               onSet={(n) => setUnit(a[0], n)}
                                               {...dmgPropsFor(a[0])}
                                               moveTargets={moveTargetsFor(a)} onMove={(destId, qty) => moveUnit(a[0], destId, qty)}
-                                              onSwapToBin={() => swapUnitToBin(a[0])} binPull={binPullFor(a)} split={splitFor(a)} />
+                                              onSwapToBin={() => swapUnitToBin(a[0])} binPull={binPullFor(a)} split={splitFor(a)} held={heldFor(a)} />
                                    )} />
                   </div>
                 )}

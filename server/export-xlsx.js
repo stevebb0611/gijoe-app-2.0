@@ -14,7 +14,7 @@ import { LINE } from '../shared/line-profile.js';
 import { buildCatalog } from './catalog.js';
 import { getState } from './instances.js';
 import { buildAccessoryCatalog } from './accessories.js';
-import { instWhole, instPct, bpForVariant } from '../shared/completeness.js';
+import { instWhole, instPct, bpForVariant, packBorrowed, withBorrowed } from '../shared/completeness.js';
 import { gradeOf, conditionSummary } from '../shared/condition-grade.js';
 import { FIG_ZONES } from '../web/src/assets/figure-zones.js';
 
@@ -28,7 +28,7 @@ export function numberCopies(fig, insts) {
   for (const edition of ['retail', 'convention']) {
     const list = insts.filter((i) => !!i.convention === (edition === 'convention')).map((i) => {
       const bpv = bpForVariant(bp, i.variant, i.splits, i.convention);
-      return { i, whole: !!(i.moc || instWhole(bpv, i.acc || {})), pct: i.moc ? 100 : instPct(bpv, i.acc || {}) };
+      return { i, whole: !!(i.moc || instWhole(bpv, i.effAcc || i.acc || {})), pct: i.moc ? 100 : instPct(bpv, i.effAcc || i.acc || {}) };
     });
     const seq = list.filter((c) => c.i.pinnedNo == null).sort((a, b) => (b.whole - a.whole) || (b.pct - a.pct) || (a.i.id - b.i.id));
     list.filter((c) => c.i.pinnedNo != null).sort((a, b) => (a.i.pinnedNo - b.i.pinnedNo) || (a.i.id - b.i.id))
@@ -136,7 +136,7 @@ function buildFiguresSheet(wb, catalog, instancesByFigure) {
     // "variant_id".
     // Convention copies (migration 025) aren't part of the retail collection — they
     // never make the figure's status 'complete'.
-    const wholeCount = insts.filter((inst) => !inst.convention && (inst.moc || instWhole(bpForVariant(bp, inst.variant, inst.splits, inst.convention), inst.acc || {}))).length;
+    const wholeCount = insts.filter((inst) => !inst.convention && (inst.moc || instWhole(bpForVariant(bp, inst.variant, inst.splits, inst.convention), inst.effAcc || inst.acc || {}))).length;
     const status = insts.length === 0 ? 'unowned' : (wholeCount > 0 ? 'complete' : 'incomplete');
 
     const cooVals = [...new Set(insts.map((i) => i.coo).filter(Boolean))];
@@ -389,6 +389,15 @@ export function buildWorkbook() {
   const { instances, bin } = getState();
   const accById = new Map(buildAccessoryCatalog().map((a) => [a.id, a]));
 
+  // Instance packs (migration 027): a copy counts a shared part its pack-mates hold —
+  // same effAcc the app's figureSummary uses (store.js), attached once per copy here.
+  const catById = new Map(catalog.map((f) => [f.id, f]));
+  const bpOf = (i) => bpForVariant((catById.get(i.catalogId) || {}).blueprint || [], i.variant, i.splits, i.convention);
+  for (const inst of instances) {
+    if (!inst.packId) continue;
+    const mates = instances.filter((m) => m.packId === inst.packId && m.id !== inst.id).map((m) => ({ id: m.id, bp: bpOf(m), acc: m.acc || {} }));
+    inst.effAcc = withBorrowed(inst.acc || {}, packBorrowed(bpOf(inst), mates));
+  }
   const instancesByFigure = new Map();
   for (const inst of instances) {
     if (!instancesByFigure.has(inst.catalogId)) instancesByFigure.set(inst.catalogId, []);

@@ -548,6 +548,9 @@
      this figure's known sets (if any) this specific copy belongs to; the
      grouped progress/breakdown itself lives only in the Special Release
      set card (set-card.jsx), not duplicated here */
+  .inv-modal__pack { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; }
+  .inv-modal__packlab { font-family: var(--font-mono); font-size: 9px; font-weight: 700; letter-spacing: .6px; color: var(--gold); }
+  .inv-modal__pack .inv-modal__setpick { margin-top: 0; }
   .inv-modal__setpick { font-family: var(--font-mono); font-size: 9px; letter-spacing: .3px; color: var(--gold); background: var(--paper); border: 1.5px solid var(--gold); padding: 2px 6px; margin-top: 2px; max-width: 100%; text-overflow: ellipsis; }
   .inv-varpick { width: 100%; border: 1.5px dashed var(--accent); background: var(--paper); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
   .inv-var { display: grid; grid-template-columns: 14px auto 1fr; gap: 8px; align-items: center; text-align: left; font: inherit; background: var(--card); border: 1.5px solid var(--line); padding: 6px 8px; cursor: pointer; color: var(--ink); }
