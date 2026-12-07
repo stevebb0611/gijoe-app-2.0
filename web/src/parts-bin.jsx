@@ -11,6 +11,7 @@ import { figState, applyRebalance, swapSuggestions, applySwaps, DmgPopover, Comp
 import { AccSwatch } from './acc-colors.jsx';
 import { VersionChip } from './fig-identity.jsx';
 import { figIdentityText, formatYear, sectionOf, CONVENTION_SECTION } from './fig-identity.js';
+import { usePref, oneOf } from './prefs.js';
 import { normalizeSearch } from './search-util.js';
 import { BrandHome, VehiclesNavLink } from './line-ui.jsx';
 import { LINE } from '../../shared/line-profile.js';
@@ -686,9 +687,10 @@ function HoseBalance({ store }) {
 
 function PartsBin({ onNavigate, onAddInstance }) {
   const store = useStore();
-  const [query, setQuery] = React.useState('');
-  const [filter, setFilter] = React.useState('all');
-  const [groupBy, setGroupBy] = React.useState('home');
+  // remembered per browser (prefs.js, Q12)
+  const [query, setQuery] = usePref('bin.query', '', (v) => typeof v === 'string');
+  const [filter, setFilter] = usePref('bin.filter', 'all', oneOf(['all', 'hose', ...FILTERS.map((f) => f.key)]));
+  const [groupBy, setGroupBy] = usePref('bin.groupBy', 'home', oneOf(GROUPBYS.map((g) => g.key)));
   const [openId, setOpenId] = React.useState(null);
   const [collapsed, setCollapsed] = React.useState(() => new Set());
   const [addOpen, setAddOpen] = React.useState(false);

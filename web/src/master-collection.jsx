@@ -12,6 +12,7 @@ import {
 } from './app-detail.jsx';
 import { VersionChip, VariantBadge, VariantBracket, VehicleTag, EditionTag, SetTag, SubGroupTag } from './fig-identity.jsx';
 import { formatYear, yearSlices } from './fig-identity.js';
+import { usePref, oneOf } from './prefs.js';
 import { BrandHome, VehiclesNavLink } from './line-ui.jsx';
 import { LINE } from '../../shared/line-profile.js';
 import { normalizeSearch } from './search-util.js';
@@ -103,11 +104,11 @@ function MasterCollectionView({ onNavigate, onAddInstance }) {
   useStore();
   const t = invTotals();
   const mt = invMasterTotals();
-  const [query, setQuery] = React.useState('');
-  const [status, setStatus] = React.useState('all');
+  const [query, setQuery] = usePref('mc.query', '', (v) => typeof v === 'string');
+  const [status, setStatus] = usePref('mc.status', 'all', oneOf(MC_FILTERS.map((f) => f.key)));
   const [sel, setSel] = React.useState(null); // {catalogId, instId}
-  const [sortMode, setSortMode] = React.useState('year'); // 'year' | 'az'
-  const [yrAsc, setYrAsc] = React.useState(true); // year mode only — oldest (1982) first by default
+  const [sortMode, setSortMode] = usePref('mc.sortMode', 'year', oneOf(['year', 'az'])); // remembered (Q12)
+  const [yrAsc, setYrAsc] = usePref('mc.yrAsc', true, (v) => typeof v === 'boolean'); // year mode only — oldest (1982) first by default
   const [openYears, setOpenYears] = React.useState(() => new Set()); // year sections start collapsed
   const [openIds, setOpenIds] = React.useState(() => new Set());
   const [yearStats, setYearStats] = React.useState(() => {

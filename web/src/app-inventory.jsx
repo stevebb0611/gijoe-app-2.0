@@ -16,6 +16,7 @@ import {
 import { VersionChip, VariantBadge, VariantBracket, VehicleTag, EditionTag, SetTag, SubGroupTag } from './fig-identity.jsx';
 import { formatYear, SPECIAL_RELEASE_YEAR, CONVENTION_SECTION, sectionOf, isSentinelYear, yearSlices } from './fig-identity.js';
 import { normalizeSearch } from './search-util.js';
+import { usePref, usePrefSet, oneOf } from './prefs.js';
 import { BrandHome, VehiclesNavLink } from './line-ui.jsx';
 import { LINE, factionByKey, facProps } from '../../shared/line-profile.js';
 
@@ -287,20 +288,22 @@ function InventoryView({ onAddFigure, onAddInstance, onNavigate }) {
   useStore();
   const t = invTotals();
   const mt = invMasterTotals(); // for the header's Master Collection nav chip only
-  const [view, setView] = React.useState('list');
-  const [query, setQuery] = React.useState('');
-  const [status, setStatus] = React.useState('all');
+  // remembered per browser (prefs.js, Q12); open sections/accordions/modals are not
+  const [view, setView] = usePref('figures.view', 'list', oneOf(['list', 'gallery']));
+  const [query, setQuery] = usePref('figures.query', '', (v) => typeof v === 'string');
+  const [status, setStatus] = usePref('figures.status', 'all', oneOf(FILTER_GROUPS.flat().map((f) => f.key)));
   const [open, setOpen] = React.useState(() => new Set());
   const [openIds, setOpenIds] = React.useState(() => new Set());
   const [sel, setSel] = React.useState(null); // {catalogId, instId}
-  const [yrAsc, setYrAsc] = React.useState(true);
+  const [yrAsc, setYrAsc] = usePref('figures.yrAsc', true, (v) => typeof v === 'boolean');
   const [showMore, setShowMore] = React.useState(false);
-  const [facFactions, setFacFactions] = React.useState(() => new Set());
-  const [facSubGroups, setFacSubGroups] = React.useState(() => new Set());
-  const [facComplete, setFacComplete] = React.useState(() => new Set());
-  const [facDupes, setFacDupes] = React.useState(() => new Set());
-  const [facYrMin, setFacYrMin] = React.useState(YR_MIN);
-  const [facYrMax, setFacYrMax] = React.useState(YR_MAX);
+  const [facFactions, setFacFactions] = usePrefSet('figures.factions', FACTION_OPTS.map((o) => o.key));
+  const [facSubGroups, setFacSubGroups] = usePrefSet('figures.subGroups', SUBGROUP_OPTS.map((o) => o.key || o));
+  const [facComplete, setFacComplete] = usePrefSet('figures.complete', COMPLETE_OPTS.map((o) => o.key));
+  const [facDupes, setFacDupes] = usePrefSet('figures.dupes', DUPE_OPTS.map((o) => o.key));
+  const inYears = (v) => Number.isInteger(v) && v >= YR_MIN && v <= YR_MAX;
+  const [facYrMin, setFacYrMin] = usePref('figures.yrMin', YR_MIN, inYears);
+  const [facYrMax, setFacYrMax] = usePref('figures.yrMax', YR_MAX, inYears);
 
   const chromeRef = React.useRef(null);
   React.useLayoutEffect(() => {

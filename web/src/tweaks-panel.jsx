@@ -56,6 +56,7 @@
 /* END USAGE */
 // ─────────────────────────────────────────────────────────────────────────────
 import React from 'react';
+import { readPref, writePref } from './prefs.js';
 
 const __TWEAKS_STYLE = `
   .twk-panel{position:fixed;right:16px;bottom:16px;z-index:2147483646;width:280px;
@@ -186,8 +187,17 @@ const __TWEAKS_STYLE = `
 // ── useTweaks ───────────────────────────────────────────────────────────────
 // Single source of truth for tweak values. setTweak persists via the host
 // (__edit_mode_set_keys → host rewrites the EDITMODE block on disk).
+//
+// In the live app there is no design-tool host, so the theme is also remembered per
+// browser (prefs.js, Q12) — before 2026-12-06 it silently reset on every reload.
 function useTweaks(defaults) {
-  const [values, setValues] = React.useState(defaults);
+  const [values, setValues] = React.useState(() => {
+    const stored = readPref('tweaks', {});
+    const known = stored && typeof stored === 'object'
+      ? Object.fromEntries(Object.entries(stored).filter(([k, v]) => k in defaults && typeof v === typeof defaults[k])) : {};
+    return { ...defaults, ...known };
+  });
+  React.useEffect(() => { writePref('tweaks', values); }, [values]);
   // Accepts either setTweak('key', value) or setTweak({ key: value, ... }) so a
   // useState-style call doesn't write a "[object Object]" key into the persisted
   // JSON block.
